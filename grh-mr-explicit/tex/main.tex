@@ -36,14 +36,14 @@ and Sharp Variational Obstructions}
 \maketitle
 
 \begin{abstract}
-Assuming the Generalized Riemann Hypothesis (GRH) for Dirichlet $L$-functions, we establish explicit improvements and sharp theoretical limits for pure prime-base Miller--Rabin (MR) witness bounds.
+Assuming the Generalized Riemann Hypothesis (GRH) for Dirichlet $L$-functions, we establish explicit improvements, a complete bottleneck isolation, and sharp analytic limits for pure prime-base Miller--Rabin (MR) witness bounds.
 Let $\wpb(n)$ denote the least prime base that rejects an odd composite $n$.
-First, we determine the exact global constants $\sup_{n\ge 9}\wpb(n)/(\ln n)^2 = 2/(\ln 9)^2 \approx 0.414268$ and $\sup_{n\ge 15}\wpb(n)/(\ln n)^2 = 2/(\ln 15)^2 \approx 0.272720$.
-Second, we prove piecewise explicit bounds $\wpb(n) \le c(\ln n)^2$ for $\ln n \ge 56$ with $c \in [0.190, 0.271]$, isolating three-prime Carmichael numbers with equal $2$-adic valuations $v_2(p_i-1)$ as the sole obstruction preventing $c = 0.190$ for $n \le 2^{16384}$ and $c = 0.1906$ for $n > 2^{16384}$.
-We also give low-cost input-dependent criteria for excluding this exceptional class, along with explicit counterexamples clarifying the exact scope of modular-root and parity conditions.
-Third, by evaluating finite prime-power sums directly and lifting the exceptional subgroup index via multi-base $\ell$-adic cyclic-group checks, we reduce the required prime bases at $128$ bits to $225$ (default) and $169$ ($M \ge 10$), and at $512$ bits to $3{,}252$ (default) and $2{,}385$ ($M \ge 22$).
-Finally, we prove that the standard single-character self-convolution framework ($h=2$, $\lambda=1/2$) cannot break $0.190$: its sharp asymptotic constant over all nonnegative $L^2(0,\infty)$ weights (and even sign-changing $\phi$ with nonnegative self-convolution $W = \phi *_{\times} \phi \ge 0$) is $B^2/16 \approx 0.190300727742 > 0.190$, and an explicit six-interval Fourier dual certificate gives $c_{\mathrm{crit}} > 0.190026 > 0.190$ even when $W$ is allowed to change sign.
-All numerical inequalities and counterexamples are independently certified by outward-rounded integer-interval Python scripts.
+On the explicit and practical side, we determine the exact global suprema $\sup_{n\ge 9}\wpb(n)/(\ln n)^2 = 2/(\ln 9)^2 \approx 0.414268$ and $\sup_{n\ge 15}\wpb(n)/(\ln n)^2 = 2/(\ln 15)^2 \approx 0.272720$, and prove piecewise explicit bounds $\wpb(n) \le c(\ln n)^2$ for $\ln n \ge 56$ with $c \in [0.190, 0.271]$.
+Over finite bit ranges, direct prime-power summation combined with multi-base $\ell$-adic cyclic-group checks reduces the required prime bases substantially relative to $(\ln n)^2$, down to $225$ (default) and $169$ ($M \ge 10$) at $128$ bits, $872$ and $650$ ($M \ge 16$) at $256$ bits, and $3{,}252$ and $2{,}385$ ($M \ge 22$) at $512$ bits.
+Structurally, we isolate three-prime Carmichael numbers with equal $2$-adic valuations $v_2(p_i-1)$ as the sole obstruction preventing $c = 0.190$ for $n \le 2^{16384}$ and $c = 0.1906$ for $n > 2^{16384}$, and give low-cost input-dependent exclusion criteria with explicit counterexamples delineating their exact scope.
+Finally, we prove unconditionally that the standard single-character Guinand--Weil self-convolution framework ($h=2$, $\lambda=1/2$) cannot break $0.190$: its sharp asymptotic constant over all nonnegative $L^2(0,\infty)$ weights (and even sign-changing $\phi$ with nonnegative self-convolution $W = \phi *_{\times} \phi \ge 0$) is $B^2/16 \approx 0.190300727742 > 0.190$, and an explicit six-interval Fourier dual certificate yields $c_{\mathrm{crit}} > 0.190026 > 0.190$ even when $W$ is allowed to change sign.
+Thus, lowering the asymptotic constant below $0.190$ requires exiting the pure single-character MR prefix framework.
+All numerical inequalities and counterexamples are independently certified by outward-rounded integer-interval Python scripts, and the algebraic, group-theoretic, combinatorial, and counterexample core ($26$ main theorems) is formally verified in Lean~4.
 \end{abstract}
 
 \begin{center}
@@ -620,6 +620,9 @@ $512$ & $3{,}252$ & $3{,}015$ & $2{,}724$ & $2{,}580$ & $2{,}495$ & $2{,}399$ & 
 Applying three-segment weight optimization ($b \in \{88, 108, 128\}$) together with a $57$-point fallback weight table on six tight $M \ge 10$ entries to the $188$-entry $128$-bit lookup tables covering $[82, 128]$ (indexed by bit length and top $3$ bits) further lowers the upper endpoints to $225$ (default, last base $1{,}427$), $195$ ($M=6$, last base $1{,}187$), $177$ ($M=8$, last base $1{,}051$), and $169$ ($M \ge 10$, last base $1{,}009$).
 All four tables and all $459$ dyadic large-modulus intervals ($53 \le j \le 511$) at $0.130L^2$ pass the independent $10^{-36}$ verifier \texttt{code/verify\_grhmr\_intervals.py}.
 
+As a concrete illustration of practical impact, the GRH-conditional Miller test in FLINT~\cite{FLINTPR3017} (used over the $82$--$256$-bit range on AVX-512~IFMA hardware) currently tests all prime bases up to $(\ln n)^2$ via~\cite{LLS2015}.
+At $256$ bits, this requires $3{,}388$ prime bases (up to $31{,}481$), whereas Table~\ref{tab:finite-ranges} reduces the requirement to $872$ bases in the default case (a $3.89\times$ reduction) and $650$ bases for $M \ge 16$ (a $5.21\times$ reduction); at $128$ bits, the count drops from $993$ to $225$ ($4.41\times$) and $169$ ($5.88\times$), and at $512$ bits from $11{,}816$ to $3{,}252$ ($3.63\times$) and $2{,}385$ ($4.95\times$).
+
 \begin{remark}[Two implementation and completeness pitfalls]
 \label{rem:cyclic-pitfalls}
 \begin{enumerate}
@@ -795,7 +798,8 @@ Part~(1) combines Propositions~\ref{prop:var-nonneg} and~\ref{prop:var-signed}; 
 
 \begin{remark}
 Theorem~\ref{thm:obstruction} does not rule out all improvements to deterministic primality testing under GRH: it shows only that within the single-character Guinand--Weil absolute zero-sum framework for pure prime-base MR, weight tuning cannot push the asymptotic constant below $0.190$.
-Crossing this barrier requires incorporating additional arithmetic structure beyond a single MR prefix (such as hybrid MR and Lucas tests).
+Crossing this barrier requires incorporating additional arithmetic structure beyond a single MR prefix (such as hybrid MR and Lucas tests, or combining a short MR prefix with Frobenius test sequences in cyclic CM fields as in the recent GRH-conditional nearly cubic-time algorithm of Qin and Sun~\cite{QS2026}).
+Conversely, explicit reductions for pure prime-base MR remain directly useful in practical finite ranges (such as $82$--$512$ bits, cf.~\cite{FLINTPR3017}) where the test requires no auxiliary algebraic machinery.
 \end{remark}
 
 \section{Reproducibility and AI Assistance Statement}
@@ -803,8 +807,8 @@ Crossing this barrier requires incorporating additional arithmetic structure bey
 
 \paragraph{Reproducibility.}
 All verification scripts and Lean~4 formalization files are publicly available at
-\url{https://github.com/HJimmyK/research/tree/grh-mr-explicit-v1.0/grh-mr-explicit}
-(tag \texttt{grh-mr-explicit-v1.0}).
+\url{https://github.com/HJimmyK/research/tree/grh-mr-explicit-v1.1/grh-mr-explicit}
+(tag \texttt{grh-mr-explicit-v1.1}).
 All numerical checks are implemented in three standalone Python~3 scripts (standard library only, no third-party dependencies, raising \texttt{RuntimeError} on any failure):
 \begin{itemize}
   \item \texttt{code/verify\_global\_piecewise.py} ($10^{-40}$ intervals, $\sim 0.5\,$s): Theorems~\ref{thm:global} and~\ref{thm:piecewise}, Proposition~\ref{prop:multiset-counting}, and Remarks~\ref{rem:scope-cex} and~\ref{rem:cyclic-pitfalls}(2).
