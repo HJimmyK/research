@@ -1,0 +1,827 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{array}
+\geometry{margin=1in}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{maintheorem}{Theorem}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\wpb}{w_{\mathrm{prime}}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\dd}{\,\mathrm{d}}
+
+\title{Explicit Miller--Rabin Witness Bounds under GRH:\\
+Piecewise Improvements, Cyclic-Group Reductions,\\
+and Sharp Variational Obstructions}
+\author{Jinkun He\thanks{Email: \href{mailto:hjimmyk2005@gmail.com}{\texttt{hjimmyk2005@gmail.com}}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Assuming the Generalized Riemann Hypothesis (GRH) for Dirichlet $L$-functions, we establish explicit improvements and sharp theoretical limits for pure prime-base Miller--Rabin (MR) witness bounds.
+Let $\wpb(n)$ denote the least prime base that rejects an odd composite $n$.
+First, we determine the exact global constants $\sup_{n\ge 9}\wpb(n)/(\ln n)^2 = 2/(\ln 9)^2 \approx 0.414268$ and $\sup_{n\ge 15}\wpb(n)/(\ln n)^2 = 2/(\ln 15)^2 \approx 0.272720$.
+Second, we prove piecewise explicit bounds $\wpb(n) \le c(\ln n)^2$ for $\ln n \ge 56$ with $c \in [0.190, 0.271]$, isolating three-prime Carmichael numbers with equal $2$-adic valuations $v_2(p_i-1)$ as the sole obstruction preventing $c = 0.190$ for $n \le 2^{16384}$ and $c = 0.1906$ for $n > 2^{16384}$.
+We also give low-cost input-dependent criteria for excluding this exceptional class, along with explicit counterexamples clarifying the exact scope of modular-root and parity conditions.
+Third, by evaluating finite prime-power sums directly and lifting the exceptional subgroup index via multi-base $\ell$-adic cyclic-group checks, we reduce the required prime bases at $128$ bits to $225$ (default) and $169$ ($M \ge 10$), and at $512$ bits to $3{,}252$ (default) and $2{,}385$ ($M \ge 22$).
+Finally, we prove that the standard single-character self-convolution framework ($h=2$, $\lambda=1/2$) cannot break $0.190$: its sharp asymptotic constant over all nonnegative $L^2(0,\infty)$ weights (and even sign-changing $\phi$ with nonnegative self-convolution $W = \phi *_{\times} \phi \ge 0$) is $B^2/16 \approx 0.190300727742 > 0.190$, and an explicit six-interval Fourier dual certificate gives $c_{\mathrm{crit}} > 0.190026 > 0.190$ even when $W$ is allowed to change sign.
+All numerical inequalities and counterexamples are independently certified by outward-rounded integer-interval Python scripts.
+\end{abstract}
+
+\begin{center}
+\small
+\textbf{2020 Mathematics Subject Classification:} Primary 11Y11; Secondary 11M26, 11N13, 11A51.\\
+\textbf{Keywords:} Miller--Rabin primality test, Generalized Riemann Hypothesis, explicit witness bounds, Guinand--Weil explicit formula, variational optimization, Fourier duality.
+\end{center}
+
+\tableofcontents
+
+\section{Introduction}
+\label{sec:intro}
+
+For an odd integer $n > 1$, write $n - 1 = 2^s d$ with $d$ odd and $s \ge 1$.
+A base $a$ passes the strong Miller--Rabin (MR) test for $n$ if
+\begin{equation}
+  a^d \equiv 1 \pmod{n}
+  \qquad\text{or}\qquad
+  a^{2^j d} \equiv -1 \pmod{n} \quad\text{for some } 0 \le j < s.
+\end{equation}
+Any base passing this test satisfies $\gcd(a,n) = 1$ and $a^{n-1} \equiv 1 \pmod{n}$.
+We denote by $\wpb(n)$ the least \emph{prime} base that fails the MR test for $n$ (or divides $n$).
+
+Miller~\cite{Miller1976} showed that under the Generalized Riemann Hypothesis (GRH) for Dirichlet $L$-functions, every odd composite $n$ admits a witness below $O((\ln n)^2)$, and Bach~\cite{Bach1990} made this explicit with the constant $2(\ln n)^2$.
+Lamzouri, Li, and Soundararajan~\cite{LLS2015} sharpened the explicit constant for least non-residues in proper subgroups to $(\ln m)^2$ (for $m \ge 3{,}000$ without small prime factors) and obtained asymptotic bounds $(0.8+o(1))$, $(0.7+o(1))$, and $(0.66+o(1))(\ln m)^2$ for subgroup indices $h=2$, $h=3$, and $h \ge 4$, respectively.
+Let $\psi_j$ denote the least odd composite passing the strong MR test for the first $j$ prime bases.
+Pomerance, Selfridge, and Wagstaff~\cite{PSW1980} computed $\psi_2 = 1{,}373{,}653$, and Sorenson and Webster~\cite{SW2015} proved unconditionally that
+\[
+  \psi_{12} = 318{,}665{,}857{,}834{,}031{,}151{,}167{,}461,
+  \qquad
+  \psi_{13} = 3{,}317{,}044{,}064{,}679{,}887{,}385{,}961{,}981 > e^{56}.
+\]
+
+\paragraph{Hypothesis.}
+Throughout this paper, all analytic results assume the classical Generalized Riemann Hypothesis (GRH) for Dirichlet $L$-functions (and the Riemann Hypothesis for $\zeta(s)$).
+We note that a recent Lean~4 formalization of GRH for Dirichlet $L$-functions has been announced~\cite{GRHLean2026}; nevertheless, we state all theorems explicitly under Dirichlet GRH so that the exposition remains self-contained under standard mathematical conventions.
+The large-modulus counting argument (Proposition~\ref{prop:multiset-counting}) and the variational/Fourier obstructions (Theorem~\ref{thm:obstruction}) are completely unconditional.
+
+\paragraph{Main results.}
+We resolve four questions for pure prime-base MR testing:
+
+\begin{maintheorem}[Optimal global constants]
+\label{thm:global}
+Assuming Dirichlet GRH,
+\[
+  \sup_{\substack{n \ge 9 \\ n\text{ odd composite}}} \frac{\wpb(n)}{(\ln n)^2} = \frac{2}{(\ln 9)^2} \approx 0.414267724845,
+\]
+attained uniquely at $n=9$, and
+\[
+  \sup_{\substack{n \ge 15 \\ n\text{ odd composite}}} \frac{\wpb(n)}{(\ln n)^2} = c_{15} := \frac{2}{(\ln 15)^2} \approx 0.272719739773,
+\]
+attained uniquely at $n=15$.
+\end{maintheorem}
+
+\begin{maintheorem}[Piecewise explicit bounds and bottleneck isolation]
+\label{thm:piecewise}
+Assuming Dirichlet GRH, every odd composite $n$ with $L := \ln n \ge 56$ satisfies $\wpb(n) \le c L^2$, where $c$ is given by Table~\ref{tab:piecewise} (ranging from $0.190$ on $[e^{56}, 2^{96})$ to $0.271$ on $[2^{16384}, \infty)$).
+Moreover, if $n$ is \emph{not} a Carmichael number of the form $n = p_1 p_2 p_3$ with three distinct primes sharing the same $2$-adic valuation $v_2(p_i-1)$, then
+\[
+  \wpb(n) \le
+  \begin{cases}
+    0.190\,L^2, & 56 \le L \le 16384\ln 2, \\
+    0.1906\,L^2, & L > 16384\ln 2.
+  \end{cases}
+\]
+\end{maintheorem}
+
+\begin{maintheorem}[Finite-range direct sums and cyclic-group joint bounds]
+\label{thm:cyclic}
+Assuming Dirichlet GRH, directly accumulating the known prime-power sum inside the kernel support and applying even-character Gamma improvements yields the prime-base counts in Table~\ref{tab:finite-ranges} for bit lengths $112$--$512$: in particular, $225$ bases at $128$ bits ($175$ excluding the exceptional class) and $3{,}252$ bases at $512$ bits ($2{,}385$ excluding it).
+Further, suppose that for a verified common divisor $M \mid \gcd(p_1-1, p_2-1, p_3-1)$ of the exceptional class, every prime-power factor $\ell^e \parallel M$ satisfies $v_\ell(p_1-1) = v_\ell(p_2-1) = v_\ell(p_3-1)$ (automatic for $\ell=2$; for odd $\ell$, either verified directly or else any unequal valuation branch is covered by an order-$\ell$ family of average log-conductor $< \frac{1}{2}L$).
+If all tested prime bases satisfy the multi-base $\ell$-adic cyclic-group criterion (Definition~\ref{def:cyclic}) on the prime-power factors of $M$, then the required counts drop to $169$ bases at $128$ bits ($M \ge 10$, after three-segment weight optimization with a $57$-point fallback table on six tight entries) and $2{,}385$ bases at $512$ bits ($M \ge 22$).
+\end{maintheorem}
+
+\begin{maintheorem}[Sharp variational and Fourier obstructions]
+\label{thm:obstruction}
+Consider the single-character main-term optimization problem ($h = 2$, $\lambda = 1/2$):
+\[
+  N_0(\phi) = \int_0^\infty \phi(x)^2 \dd x, \qquad
+  A(\phi) = \iint_{xy \le 1} \phi(x)\phi(y) \dd x \dd y, \qquad
+  M(\phi) = \int_0^\infty \phi(x) \dd x,
+\]
+and $D_2(\phi) = 2A(\phi) - M(\phi)^2$, with associated critical constant $c_{\mathrm{crit}} = (\lambda / \sup (D_2/N_0))^2$.
+\begin{enumerate}
+  \item Over all nonzero nonnegative $\phi \in L^2(0,\infty)$, the supremum $\sup D_2(\phi)/N_0(\phi)$ equals $2/B \approx 1.146171960344$, where $B > 1$ is the unique root of
+  \[
+    2\sqrt{B^2 - \tfrac{1}{4}}\,\ln B = \arccos\!\left(-\frac{1}{2B}\right),
+  \]
+  satisfying $1.74493886536930855 < B < 1.74493886536930856$.
+  Hence $c_{\mathrm{crit}} = B^2/16 \approx 0.190300727742 > 0.190$.
+  The same upper bound $D_2(\phi) \le (2/B)N_0(\phi)$ continues to hold if $\phi \in L^1 \cap L^2$ is allowed to change sign while maintaining $W = \phi *_{\times} \phi \ge 0$ (Propositions~\ref{prop:var-nonneg} and~\ref{prop:var-signed}).
+  \item Even if $W$ is allowed to change sign and unknown character values are bounded pointwise by $\chi(k)W(k/X) \ge -|W(k/X)|$, leading to $D_\pm(W) = \int_0^1 W(t)\dd t - \int_1^\infty |W(t)|\dd t$, the explicit six-interval dual function $q$ of Proposition~\ref{prop:fourier-dual} (Table~\ref{tab:fourier-knots}) satisfies $\|\widehat{q}\|_\infty < 1.147$, hence
+  \[
+    c_{\mathrm{crit}} \ge \frac{1}{4(1.147)^2} \approx 0.1900260640 > 0.190.
+  \]
+\end{enumerate}
+\end{maintheorem}
+
+Theorem~\ref{thm:obstruction} effectively closes the route of lowering the asymptotic constant of pure prime-base MR below $0.190$ by weight tuning alone within the standard Guinand--Weil absolute zero-sum framework.
+Further asymptotic reductions must exit the pure single-character MR prefix model (for instance, by combining MR with Lucas or higher-degree tests).
+
+\paragraph{Organization.}
+Section~\ref{sec:prelim} establishes the prime-base closure principle, local subgroup reduction, and unconditional multiset fraction counting.
+Section~\ref{sec:analytic} develops the Guinand--Weil explicit formula framework and proves concavity and monotonicity of the discriminant $\mathcal{M}(L)$.
+Section~\ref{sec:piecewise} proves Theorems~\ref{thm:global} and~\ref{thm:piecewise}, records low-cost input-dependent exclusion criteria, and gives counterexamples illustrating their exact hypotheses.
+Section~\ref{sec:cyclic} proves Theorem~\ref{thm:cyclic} and documents two subtle completeness and generator-table pitfalls.
+Section~\ref{sec:obstruction} proves Theorem~\ref{thm:obstruction} via Propositions~\ref{prop:var-nonneg}--\ref{prop:fourier-dual}.
+Section~\ref{sec:repro} summarizes the three independent Python interval verification scripts and provides an AI assistance disclosure.
+
+\section{Preliminaries and Unconditional Large-Modulus Counting}
+\label{sec:prelim}
+
+Throughout, $\ln$ denotes the natural logarithm, $L := \ln n$, and $b$ is the bit length of $n$ ($2^{b-1} \le n < 2^b$).
+Note that the prime factorization of $n$ is used solely in the proofs; the primality test itself performs no factoring.
+
+\begin{lemma}[Prime-base closure]
+\label{lem:prime-closure}
+Let $m \mid n$ and let $H$ be a proper subgroup of $G_m := (\mathbb{Z}/m\mathbb{Z})^\times$ containing the residue class modulo $m$ of every base passing the MR test for $n$.
+If no prime $\ell \le X$ rejects $n$, then every integer $k \in [1, X]$ is coprime to $m$ and satisfies $[k]_m \in H$.
+\end{lemma}
+
+\begin{proof}
+Since no prime $\ell \le X$ divides $n$, every $k \in [1, X]$ is coprime to $m$.
+Factoring $k = \prod_i \ell_i^{e_i}$ with $\ell_i \le X$, each $[\ell_i]_m$ lies in $H$ by assumption, and closure of $H$ under multiplication gives $[k]_m = \prod_i [\ell_i]_m^{e_i} \in H$.
+\end{proof}
+
+\begin{remark}
+The converse is false: the set of MR passers is not closed under multiplication (e.g., on $\psi_{12}$, bases $2$ and $7$ pass while $14 = 2\cdot 7$ rejects).
+Our proofs only invoke Lemma~\ref{lem:prime-closure} in the forward direction, forcing all primes $\le X$ into the multiplicative subgroup $H$.
+\end{remark}
+
+\begin{lemma}[Local subgroup reduction]
+\label{lem:reduction}
+Let $n$ be an odd composite with $L = \ln n \ge 56$, and suppose no prime $\ell \le X$ divides $n$, with $X > 32$.
+Write $r_p := v_2(p-1)$ for each prime $p \mid n$.
+Then all MR-passing bases map into a proper subgroup $H < G_m$ of index $h = [G_m : H]$ as follows:
+\begin{enumerate}
+  \item \emph{Non-squarefree ($p^2 \mid n$):} Taking $m = p^2$ and $H = \{u \in G_{p^2} : u^{p-1} = 1\}$ gives $h = p > X > 32$ and $|H| = p - 1 < p = \sqrt{m}$ (so Proposition~\ref{prop:multiset-counting} applies whenever $\ln(p^2) > \frac{2}{3}L$), and all $p-1$ non-principal characters on $G_{p^2}/H$ are primitive of conductor $p^2$.
+  \item \emph{Semiprime ($n = pq$, $p < q$):} Taking $m = q$ and $H = \{u \in G_q : u^{n-1} = 1\}$ gives $|H| = g := \gcd(p-1, q-1) \le p-1$ and $h = (q-1)/g \ge 2$.
+  All non-principal characters have conductor $q$.
+  Moreover, $\ln q < (L + \ln h)/2$ since $q-1 = hg \le h(p-1)$, and if $\ln q > \frac{2}{3}L$ then $p < \sqrt{q}$ so $|H| < \sqrt{q}$.
+  \item \emph{At least three distinct prime factors ($\omega(n) \ge 3$, squarefree):}
+  Let $p_1 < p_2 < p_3$ be the three smallest prime factors of $n$.
+  Every MR-passing base $a$ has the same $2$-adic order valuation $\nu := v_2(\ord_p(a))$ across all $p \mid n$, hence satisfies $\nu \le r := \min_{i} r_{p_i}$ and $(\frac{a}{p_i}) = -1 \iff \nu = r_{p_i}$.
+  Let $\chi_i = (\cdot/p_i)$ be the Legendre character modulo $p_i$.
+  \begin{enumerate}
+    \item If $r_{p_1} = r_{p_2} = r_{p_3}$, then $\chi_1(a) = \chi_2(a) = \chi_3(a)$, so all passers lie in the kernel of the character group $\{1, \chi_1\chi_2, \chi_1\chi_3, \chi_2\chi_3\}$ of order $h = 4$ (all even, since the $p_i$ are congruent mod $4$).
+    The sum of log-conductors of the three non-principal characters is $2(\ln p_1 + \ln p_2 + \ln p_3)$, which is at most $2L$ if $\omega(n) = 3$, and at most $\frac{3}{2}L$ if $\omega(n) \ge 4$ (since $p_4 > p_3 \ge (p_1 p_2 p_3)^{1/3}$ implies $L \ge \frac{4}{3}(\ln p_1 + \ln p_2 + \ln p_3)$).
+    \item If exactly one $r_{p_i}$ attains the minimum $r$, the other two Legendre symbols equal $+1$ on all passers.
+    Taking the smaller of those two primes gives a family $\{1, \chi\}$ with $h = 2$ and $\ln f_\chi \le \frac{1}{2}L$.
+    \item If exactly two $r_{p_i}, r_{p_j}$ attain $r$ and the third is $p_\ell$, then $\chi_i\chi_j$ and $\chi_\ell$ both equal $+1$ on all passers.
+    Taking the smaller conductor of $\{p_i p_j, p_\ell\}$ gives $\{1, \chi\}$ with $h = 2$ and $\ln f_\chi \le \frac{1}{2}L$.
+  \end{enumerate}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (1), since $p \mid n$ we have $p \nmid (n-1)$.
+Any passer satisfies $a^{n-1} \equiv 1 \pmod{p^2}$, so its order in the cyclic group $G_{p^2}$ of order $p(p-1)$ divides $p-1$, placing it in $H$.
+Because $|G_p| = p-1$ is coprime to $p$, no character of $G_{p^2}/H$ of order $p$ factors through $G_p$; hence all non-principal characters are primitive modulo $p^2$.
+
+For (2), $n - 1 = p(q-1) + (p-1)$ implies $\gcd(n-1, q-1) = \gcd(p-1, q-1) \le p-1 < q-1$.
+If $q > n^{2/3}$, then $q^3 > p^2 q^2$ gives $p < \sqrt{q}$, hence $|H| < \sqrt{q}$.
+
+For (3), if $a^d \equiv 1 \pmod{n}$ then $\nu_p := v_2(\ord_p(a)) = 0$ for all $p \mid n$; if $a^{2^j d} \equiv -1 \pmod{n}$ then $a^{2^{j+1}d} \equiv 1$ and $a^{2^j d} \equiv -1 \not\equiv 1 \pmod{p}$ for every odd $p \mid n$, so $\nu_p = j+1$ uniformly.
+Writing $a \equiv g_p^u \pmod{p}$ for a primitive root $g_p$ gives $(\frac{a}{p}) = (-1)^u = -1 \iff v_2(\ord_p(a)) = v_2(p-1)$.
+By the Chinese Remainder Theorem, the Legendre maps are surjective onto $\{\pm 1\}^3$, and in all subcases (a)--(c) the stated character sums are pointwise nonnegative on all positive integers (in subcase (a), checking the possible triples of values in $\{-1,0,1\}$ gives sum $4$ or $0$ when all are nonzero, $1 + \chi_j\chi_k \ge 0$ when one vanishes, and $1$ when at least two vanish).
+\end{proof}
+
+\begin{proposition}[Unconditional multiset fraction counting]
+\label{prop:multiset-counting}
+Let $L = \ln n \ge 56$, $c = 0.19$, and $X = cL^2$.
+Suppose $m \mid n$ satisfies $\frac{2}{3}L < v := \ln m \le L$, and let $H < G_m$ be a subgroup with $|H| < \sqrt{m}$ containing all primes $\le X$.
+Then a contradiction occurs unconditionally (without assuming GRH).
+\end{proposition}
+
+\begin{proof}
+Define
+\[
+  B(v) := \ln\!\bigl(c \max(56, v)^2\bigr), \qquad
+  k := \left\lceil \frac{v}{2B(v)} \right\rceil, \qquad
+  t := e^{v/(2k)} \le e^{B(v)} \le X, \qquad
+  P := \pi(t).
+\]
+By assumption, all $P$ primes $\le t$ lie in $H$.
+Form reduced fractions $a/b$ as follows: choose the numerator $a$ as a product of $k$ primes chosen \emph{with repetition} from the $P$ primes ($\binom{P+k-1}{k}$ choices).
+Since $a$ uses at most $k$ distinct primes, at least $P - k$ primes remain unused; choose the denominator $b$ as a product of $k$ primes chosen \emph{with repetition} from these remaining primes (at least $\binom{(P-k)+k-1}{k} = \binom{P-1}{k}$ choices).
+Every resulting pair $(a, b)$ is coprime, satisfies $1 \le a, b \le t^k = \sqrt{m}$ and $\gcd(b, m) = 1$, and defines $ab^{-1} \bmod m \in H$.
+If $ab^{-1} \equiv a'b'^{-1} \pmod{m}$, then $m \mid (ab' - a'b)$; since $1 \le ab', a'b \le m$, we have $|ab' - a'b| < m$, forcing $ab' = a'b$, and hence $a=a'$, $b=b'$ by coprimality.
+
+Thus
+\[
+  |H| \ge \binom{P+k-1}{k}\binom{P-1}{k} = \frac{1}{(k!)^2}\prod_{i=0}^{k-1}(P+i)(P-1-i).
+\]
+To contradict $|H| < \sqrt{m} = t^k$, set $U_* := \sqrt{t} = e^{v/(4k)}$ and $A_k := (k!)^{1/k}/k$.
+Note that $A_k$ is strictly decreasing in $k$ (from $\ln(k!) \ge k\ln k - k + 1$ and $k\ln(1+1/k) > 1 - 1/k$, giving $A_{k+1} < A_k$).
+We apply Rosser--Schoenfeld~\cite[eq.~(3.3)]{RS1962}, $P > t/(\ln t - 1/2) = 2kt/(v-k)$ for $t \ge 67$.
+
+\emph{Range $v \in [112/3, 100]$.}
+Since $(P+i)(P-1-i) - (P-1)^2 = P - 1 - i(i+1)$, whenever $P > k(k-1) + 1$ the product exceeds $(P-1)^{2k}$, so it suffices to check
+\[
+  \frac{2U_*}{v - k} - \frac{1}{k U_*} > A_k.
+\]
+Here $3 \le k \le 7$, and for fixed $k$ on $v \ge v_0 > 5k$ the left-hand side is strictly increasing (since $\frac{\mathrm{d}}{\mathrm{d}v}\ln\frac{2U_*}{v-k} = \frac{1}{4k} - \frac{1}{v-k} > 0$).
+Outward-rounded $10^{-40}$ interval arithmetic (implemented in \texttt{code/verify\_global\_piecewise.py}) verifies every row of Table~\ref{tab:multiset}.
+
+\begin{table}[ht]
+\centering
+\caption{Interval verification of Proposition~\ref{prop:multiset-counting} for $c = 0.19$, $L_0 = 56$.}
+\label{tab:multiset}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$k$ & $v_0$ & $k(k-1)+1$ & $P$ lower bound & LHS lower bound & $A_k$ upper bound \\
+\midrule
+$3$ & $112/3$ & $7$  & $> 88.05$ & $> 1.292682$ & $< 0.605707$ \\
+$4$ & $38.33$ & $13$ & $> 28.07$ & $> 0.616607$ & $< 0.553341$ \\
+$5$ & $51.11$ & $21$ & $> 35.97$ & $> 0.543035$ & $< 0.521034$ \\
+$6$ & $67.68$ & $31$ & $> 54.76$ & $> 0.534062$ & $< 0.498966$ \\
+$7$ & $87.34$ & $43$ & $> 89.24$ & $> 0.557048$ & $< 0.482859$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Range $v \ge 100$.}
+We have $100/(2B(100)) > 6$, so $k \ge 7$.
+Using the weaker bound $(P+i)(P-1-i) \ge (P-k)^2$ and $P > 2kt/v$, it suffices that $2U_*/v - 1/U_* > A_7$.
+Since $k \le v/(2B(v)) + 1$, we have $U_* \ge U(v) := \exp\!\bigl(\frac{vB(v)}{2(v+2B(v))}\bigr)$.
+Because $\frac{2U(v)}{v} = 2\sqrt{c}\exp\!\bigl(-\frac{B(v)^2}{v+2B(v)}\bigr)$ and $B(100)(1 - 4/100) > 4$, both $U(v)$ and $2U(v)/v$ are increasing for $v \ge 100$.
+At $v = 100$, interval arithmetic gives $U(100)^2 > 705.72 > 67$ and $2U(100)/100 - 1/U(100) > 0.493665 > A_7$, completing the proof.
+\end{proof}
+
+\section{Guinand--Weil Explicit Formula Framework}
+\label{sec:analytic}
+
+Fix positive nodes $b_i > 0$ and nonnegative weights $w_i \ge 0$ with $\sum_i w_i = 1$, $B := \max_i b_i$.
+For $X = cL^2$, set $R := \sqrt{X} = \sqrt{c}\,L$ and $\delta := 1/R$, assuming $B < R$, $R \ge 5$, and $R\min_i b_i \ge 5$.
+Define
+\[
+  \phi(u) := \sum_i w_i\,\mathbf{1}_{\delta \le u \le b_i}, \quad
+  G(v) := e^{v/2}\phi(e^v), \quad
+  F := G * G, \quad
+  W(t) := \int_0^\infty \phi(u)\phi(t/u)\,\frac{\mathrm{d}u}{u}.
+\]
+Substituting $u = e^v$ gives $F(\ln t) = \sqrt{t}\,W(t)$, and $F$ is supported on $[-\ln X, 2\ln B]$ with $F(-\ln X) = 0$.
+The two-sided Laplace transform of $F$ is $K(s) = P_G(s)^2$, where
+\[
+  P_G(s) = \sum_i w_i\,\frac{b_i^{s+1/2} - \delta^{s+1/2}}{s + 1/2}
+\]
+is entire and satisfies $P_G(s) = O((1 + |\Im s|)^{-1})$ on vertical strips.
+Thus both $K(s)X^s$ and $P_G(s)P_G(-s)$ decay as $O((1 + |\Im s|)^{-2})$, satisfying the hypotheses of the Guinand--Weil explicit formula~\cite[Lemma~9]{CMQR2024}.
+
+Under Dirichlet GRH, writing nontrivial zeros of $L(s,\chi)$ as $\rho_\chi = \frac{1}{2} + i\gamma$ and letting $\epsilon \in \{0,1\}$ satisfy $\chi(-1) = (-1)^\epsilon$ with $\alpha_0 = \frac{1/2+\epsilon}{2}$ and $\Psi = \Gamma'/\Gamma$, any transform pair $T(s) = \int_{\mathbb{R}} A(v)e^{sv}\dd v$ satisfying these decay bounds obeys
+\begin{equation}
+\label{eq:gw}
+  \sum_\gamma T(i\gamma)
+  = \ln\!\left(\frac{f_\chi}{\pi}\right) A(0)
+  + \frac{1}{2\pi}\int_{\mathbb{R}} T(it)\Re\Psi(\alpha_0 + it/2)\dd t
+  - \sum_{k\ge 2}\frac{\Lambda(k)}{\sqrt{k}}\bigl[\chi(k)A(\ln k) + \overline{\chi(k)}A(-\ln k)\bigr],
+\end{equation}
+with an extra pole term $T(1/2) + T(-1/2)$ when $\chi$ is the principal character modulo $1$ (corresponding to $\zeta(s)$).
+
+\paragraph{Shifted kernel.}
+Taking $T(s) = K(s)X^s$ gives $A(v) = F(v - \ln X)$, so $A(0) = 0$ and $A(-\ln k) = 0$ for all $k \ge 1$.
+Thus both the conductor term and the reverse prime-power sum vanish identically, and the forward prime-power sum is
+\[
+  S_\chi := \frac{1}{R}\sum_{k\ge 2}\Lambda(k)\chi(k)W(k/X).
+\]
+Using $\Re\Psi(a + it/2) = \Psi(a) + \int_0^\infty \frac{e^{-au}}{1-e^{-u}}(1 - \cos(tu/2))\dd u$ and Fubini's theorem (justified because the inner $t$-integral $\int_{\mathbb{R}} |T(it)|(1 - \cos(tu/2))\dd t$ is $O(u)$ as $u \downarrow 0$ and bounded as $u \to \infty$, so multiplying by $\frac{e^{-au}}{1-e^{-u}}$ gives an $O(1)$ outer integrand near $0$ with exponential decay as $u \to \infty$), the Gamma term equals
+\begin{equation}
+\label{eq:gamma-id}
+  \Psi(a)A(0) + \int_0^\infty \frac{e^{-au}}{1-e^{-u}}\left[A(0) - \frac{A(u/2) + A(-u/2)}{2}\right]\dd u.
+\end{equation}
+For $A(v) = F(v - \ln X)$, this Gamma term is always $\le 0$.
+When $\chi$ is \emph{even} ($\alpha_0 = 1/4$), substituting $u = 2v$ and using $(1 - e^{-2v})^{-1} \ge 1$ yields the sharper bound
+\[
+  -\int_0^\infty e^{-v/2} F(-\ln X + v)\dd v = -\frac{K(-1/2)}{R}.
+\]
+Because the principal character is also even ($\alpha_0 = 1/4$), applying this improvement to all $r \in \{0, h\}$ characters cancels the pole term $+K(-\tfrac{1}{2})/R$ of $\zeta(s)$ when $r = h$, giving
+\begin{equation}
+\label{eq:s-chi-ub}
+  \Re S_1 \le K(\tfrac{1}{2})R + \bigl(1 - \mathbf{1}_{\text{even impr.}}\bigr)\frac{K(-\tfrac{1}{2})}{R} + \sum_{\rho_\zeta}|K(i\gamma)|,
+  \qquad
+  \Re S_\chi \le \sum_{\rho_\chi}|K(i\gamma)| - \mathbf{1}_{\text{even impr.}}\frac{K(-\tfrac{1}{2})}{R}.
+\end{equation}
+
+\paragraph{Autocorrelation bound for zero sums.}
+Define the weight constants
+\[
+  \mu := \sum_i w_i b_i, \quad
+  \eta := \sum_i w_i \sqrt{b_i}, \quad
+  \nu := \sum_i w_i \ln b_i, \quad
+  N_0 := \sum_{i,j} w_i w_j \min(b_i, b_j), \quad
+  N := N_0 - \delta.
+\]
+Since $G$ is real-valued, $|K(i\gamma)| = P_G(i\gamma)P_G(-i\gamma)$, which is the Laplace transform of the even nonnegative autocorrelation $C_G(v) = \int_{\mathbb{R}} G(u)G(u+v)\dd u$ satisfying $C_G(0) = N$.
+For $v = \ln k \ge 0$, $C_G$ is supported on $k \le B/\delta < X$, so $\chi(k) = 1$ on all contributing prime powers.
+Setting $V(k) := C_G(\ln k)/\sqrt{k} = \sum_j w_j (b_j/k - \delta)_+ - \sum_{i,j} w_i w_j (b_j/k - b_i)_+$, a standard contour shift of $-\frac{\zeta'}{\zeta}(1+s)\frac{y^s}{s(s+1)}$ under RH gives (using $1 + \gamma_E < 1.578$, $\sum_\rho |\rho|^{-2} = 2 + \gamma_E - \ln(4\pi) < 0.047$, and $\ln(2\pi) - (1 - \ln 2) > 1.52$):
+\[
+  \sum_{k\le y}\Lambda(k)\left(\frac{1}{k} - \frac{1}{y}\right)
+  \ge \ln y - 1.578 + \frac{1.52}{y} - \frac{0.047}{\sqrt{y}}.
+\]
+Weighting by $w_j b_j$ at $y = b_j R$ yields
+\begin{align*}
+  2\sum_{k\ge 2}\Lambda(k)V(k) &\ge 2\mu\ln R + C + \frac{3.04}{R} - \frac{0.094\eta}{\sqrt{R}}, \\
+  C &:= 2\sum_j w_j b_j\ln b_j - 3.156\mu - 2\sum_{k\ge 2}\Lambda(k)\sum_{i,j} w_i w_j (b_j/k - b_i)_+.
+\end{align*}
+For the Gamma term~\eqref{eq:gamma-id} with $A = C_G$, shifting the baseline to $\Psi(\alpha_0 + 1/4)$ and writing $t = e^{u/2}$ gives
+\[
+  N e^{-u/4} - C_G(u/2) \le \delta(e^{u/4} - e^{-u/4}) - e^{-u/4}E(e^{u/2}),
+  \qquad
+  E(t) := \sum_{i,j} w_i w_j \bigl(\min(tb_i, b_j) - b_i\bigr)_+.
+\]
+Splitting at $u = 8$ bounds the integral by $-\alpha N + 6.66\delta - \tau$, where $\alpha = 3.07$ for even characters (exact $\approx 3.071596$) and $\alpha = 1.68$ in general (exact $\approx 1.685302$).
+For Table~A with even characters, concavity of $E(t)$ lets us interpolate $E(t)$ from below by chords on the nodes $\{1, \frac{3}{2}, 2, 3, 6, 54\}$ ($54 < e^4$), yielding
+\[
+  2\int_1^{54}\frac{E_{\mathrm{chord}}(t)}{t^2 - 1}\dd t > 0.607618 > \tau := 0.60.
+\]
+(For all other tables we set $\tau = 0$.)
+Combining these bounds (with $6.66 - 3.04 = 3.62$) gives
+\begin{equation}
+\label{eq:zero-sum-ub}
+  \sum_{\rho_\chi}|K(i\gamma)| \le (\ln f_\chi)N - \left(2\mu\ln R + C + \alpha N + \tau - \frac{0.094\eta}{\sqrt{R}} - \frac{3.62}{R}\right).
+\end{equation}
+For the principal character, $\int G \le 2\eta$ and $\TV(G) \le 2\eta$ yield $(1/4 + t^2)|K(it)| \le 5\eta^2$, and therefore $\sum_{\rho_\zeta}|K(i\gamma)| < 5\cdot 0.047\,\eta^2 = 0.235\eta^2$.
+
+\paragraph{Truncated prime-power sum lower bound.}
+Write $\mathbb{E}$ for expectation over $(i,j)$ weighted by $w_i w_j$, let $p_{ij} := b_i b_j$, and define
+\begin{align*}
+  W_0 &:= \mathbb{E}(\ln p_{ij})_+, &
+  Q &:= \mathbb{E}_{p_{ij}>1}(p_{ij} - 1 - \ln p_{ij}), \\
+  S_0 &:= \mathbb{E}\min(1, \sqrt{p_{ij}}), &
+  K_{1/2} &:= K(\tfrac{1}{2}) = (\mu - \delta)^2,
+\end{align*}
+and $J := \int_0^1 W(t)\dd t = K_{1/2} - Q$.
+Expanding $W(k/X)$ in terms of $P_0(y) := \sum_{k\le y}\Lambda(k)\ln(y/k)$ gives
+\[
+  \sum_{k\le X}\Lambda(k)W(k/X) = W_0\psi(X) + \mathbb{E}_{p_{ij}>1}(1)P_0(X) + P_0(1) - 2\sum_i w_i P_0(\delta b_i X) + \mathbb{E}_{p_{ij}\le 1} P_0(p_{ij} X).
+\]
+Writing $Z_0(s) := -\zeta'(s)/\zeta(s)$, the contour shift $P_0(y) = y - \sum_\rho y^\rho/\rho^2 - \ln(2\pi)\ln y + Z_0'(0) - \sum_{j\ge 1} y^{-2j}/(4j^2)$ cancels all $Z_0'(0)$ terms.
+The trivial-zero sum at $y=1$ equals $\pi^2/24$ exactly, and since $R \ge 5$ and $R\min_i b_i \ge 5$, all positive-weight arguments ($X = R^2$ and $p_{ij}X$) are at least $25$, so their combined trivial-zero loss is bounded by $\frac{\pi^2}{24}(1 + 25^{-2}) < 0.42$.
+Using $\ln(2\pi) > 1.83$, B\"uthe~\cite[Theorem~2]{Buthe2015} ($b_\psi = 0.94$ for $11 < X \le 10^{19}$), and Schoenfeld~\cite[eq.~(6.2)]{Schoenfeld1976} ($b_\psi = (\ln R)^2/(2\pi)$ for $X > 10^{19}$), we obtain
+\begin{equation}
+\label{eq:prime-sum-lb}
+  \frac{1}{R}\sum_{k\le X}\Lambda(k)W(k/X)
+  \ge JR - b_\psi W_0 - 0.047\bigl(S_0 + \delta + 2\eta\sqrt{\delta}\bigr) - \frac{0.42 - 1.83W_0}{R}.
+\end{equation}
+
+\paragraph{The discriminant $\mathcal{M}(L)$.}
+Suppose $h$ characters (one principal, $h-1$ primitive non-principal) satisfy $\sum_{\chi\ne 1}\ln f_\chi \le \lambda L + \beta$ ($\beta \ge 0$), with $r \in \{0, h\}$ even characters retaining the $-K(-1/2)/R$ improvement.
+Define $z := \ln R + \nu$ and
+\begin{align*}
+  D_h &:= (h-1)\mu^2 - hQ, \qquad
+  a_c := D_h\sqrt{c} - \lambda N_0, \\
+  H_h &:= (h-1)(\alpha + 2.62) + h(0.467 - 1.83W_0),
+\end{align*}
+and set
+\begin{equation}
+\label{eq:disc}
+\begin{aligned}
+  \mathcal{M}(L) :={}& a_c L + (h-1)(2\mu\ln R + C + \alpha N_0 + \tau - 2\mu) + \frac{\lambda}{\sqrt{c}} - \beta N_0 \\
+  &- 0.235\eta^2 - h(b_\psi W_0 + 0.047 S_0) - \frac{0.094(2h-1)\eta}{\sqrt{R}} - \frac{(1-r)z^2 + H_h}{R}.
+\end{aligned}
+\end{equation}
+Summing~\eqref{eq:prime-sum-lb} over all $h$ characters and subtracting~\eqref{eq:s-chi-ub}--\eqref{eq:zero-sum-ub} (dropping the nonnegative term $\beta/R$) yields $\mathcal{M}(L) \le 0$.
+Thus verifying $\mathcal{M}(L) > 0$ gives an immediate contradiction.
+
+\begin{lemma}[Monotonicity in $h$ and finite-interval concavity]
+\label{lem:concavity}
+\begin{enumerate}
+  \item If $r = 0$, $b_\psi \ge 0.94$, and $R > 24$, then for any character family with average non-principal log-conductor $\le d_0(L)$ and unknown index $h \ge h_0$, verifying $\mathcal{M}(L) > 0$ at $h = h_0$ (with $\lambda L + \beta = (h_0-1)d_0(L)$) implies the bound for all $h \ge h_0$.
+  \item Fix $c > 0$ and $b_\psi = 0.94$. Suppose $W_0 < 0.429$ (so $H_h > 1.25$).
+  Then $\mathcal{M}(L)$ is strictly concave in $L$ whenever either $r = 0$, or else $h = r = 4$ with $\mu > 1$ and $1 < z \le \sqrt{R}$ across the interval.
+  Consequently, positivity on a closed interval follows from checking its two endpoints alone.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (1), set $e_X := b_\psi W_0 + 0.047(S_0 + \delta + 2\eta\sqrt{\delta}) + (0.42 - 1.83 W_0)/R$.
+Because $b_\psi - 1.83/R > 0.94 - 1.83/24 > 0$, we have $e_X \ge 0$.
+Dividing the difference between $h$ times~\eqref{eq:prime-sum-lb} and the upper bound by $h-1$ isolates the $h$-dependent terms $R(J - Q/(h-1)) - (z^2/R + 0.235\eta^2)/(h-1) - \frac{h}{h-1}e_X$, each of which increases with $h$ since $Q \ge 0$ and $e_X \ge 0$.
+
+For (2), $\ln R$ and $-R^{-1/2}$ are strictly concave in $R = \sqrt{c}\,L$.
+When $r = 0$, the second derivative of $-(z^2 + H_h)/R$ is $\frac{-2(z-3/2)^2 + 2.5 - 2H_h}{R^3} < 0$.
+When $h = r = 4$, the second derivative of $-(-3z^2 + H_h)/R$ is $\frac{3(2z^2 - 6z + 2) - 2H_h}{R^3} < \frac{6z^2}{R^3} \le \frac{6}{R^2}$ whenever $1 < z \le \sqrt{R}$, which is outweighed by the second derivative $-6\mu/R^2$ of $6\mu\ln R$ since $\mu > 1$.
+\end{proof}
+
+\section{Optimal Global Constants and Piecewise Explicit Bounds}
+\label{sec:piecewise}
+
+We use four discrete step-weight tables (Table~\ref{tab:weights}), with weights given as exact integers divided by $1{,}000$.
+
+\begin{table}[ht]
+\centering
+\caption{Multi-step weight tables for Theorem~\ref{thm:piecewise} (each row satisfies $\sum_i w_i = 1$).}
+\label{tab:weights}
+\small
+\begin{tabular}{@{}lp{11.8cm}@{}}
+\toprule
+Table & Nodes $b_i$ and integer weights $1000 w_i$ \\
+\midrule
+\textbf{A} (15 pt) & $b_i$: $0.35, 0.5, 0.65, 0.8, 0.95, 1.1, 1.25, 1.45, 1.65, 1.875, 2.125, 2.375, 2.65, 2.95, 3.2$ \\
+                   & $1000w_i$: $42, 107, 114, 104, 91, 79, 79, 75, 68, 61, 55, 46, 41, 31, 7$ \\
+\addlinespace
+\textbf{B12} (12 pt) & $b_i$: $0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7$ \\
+                     & $1000w_i$: $24, 75, 101, 110, 111, 106, 99, 92, 82, 76, 67, 57$ \\
+\addlinespace
+\textbf{B5} (5 pt) & $b_i$: $0.75, 1, 1.25, 1.5, 1.75$ \\
+                   & $1000w_i$: $200, 240, 240, 220, 100$ \\
+\addlinespace
+\textbf{C} (6 pt) & $b_i$: $0.25, 0.5, 1, 2, 4, 8$ \\
+                  & $1000w_i$: $435, 185, 137, 99, 79, 65$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:piecewise}]
+Fix $L = \ln n \ge 56$.
+By Lemma~\ref{lem:reduction} and Proposition~\ref{prop:multiset-counting}, any large-modulus branch ($\ln m > \frac{2}{3}L$) is eliminated unconditionally for all $c \ge 0.190$.
+For the remaining small-modulus branches, Table~\ref{tab:weights} and~\eqref{eq:disc} apply with the parameters:
+\begin{itemize}
+  \item \emph{Default bottleneck} ($\omega(n) = 3$, equal $v_2(p_i-1)$): Table~A, $h=4$, $\lambda=2$, $\beta=0$ (using $r=4$, $\alpha=3.07$, $\tau=0.60$ on finite segments and $r=0$, $\alpha=1.68$, $\tau=0$ on $[2^{16384}, \infty)$).
+  \item \emph{Four or more primes} ($\omega(n) \ge 4$, smallest three equal $v_2$): Table~A, $h=4$, $r=0$, $\lambda=3/2$, $\beta=0$.
+  \item \emph{Index $h=2$} (single Legendre character or semiprime $h=2$): Table~B12, $h=2$, $r=0$, $\lambda=1/2$, $\beta=(\ln 2)/2$.
+  \item \emph{Index $3 \le h \le 31$} (semiprime or non-Carmichael): Table~B5, $h=3$, $r=0$, $\lambda=1$, $\beta=\ln 31$.
+  \item \emph{Index $h \ge 32$} ($p^2 \mid n$ or semiprime, $\ln m \le \frac{2}{3}L$): Table~C, $h=32$, $r=0$, $\lambda=62/3$, $\beta=0$.
+\end{itemize}
+All four tables satisfy $W_0 < 0.429$, and Table~A satisfies $\mu > 1$, $\nu < 0.094$, and $1 < z \le \sqrt{R}$ for all $R \ge 56\sqrt{0.190}$.
+By Lemma~\ref{lem:concavity}, positivity on each finite segment follows from checking its endpoints.
+The script \texttt{code/verify\_global\_piecewise.py} verifies all $9$ finite default segments (Table~\ref{tab:piecewise}), the default tail $c = 0.271$ ($\mathcal{M}(16384\ln 2) > 62.768$, $a_c > 0.00061562$), and all four non-bottleneck branches at $c = 0.190$ on $[56, 16384\ln 2]$ and at $c = 0.1906$ from $L_0 = 56$ ($\min a_c > 8.0 \times 10^{-7}$, attained by Table~B12).
+For the infinite tails ($c = 0.271$ for $L \ge 16384\ln 2$, and $c = 0.1906$ for $L \ge 56$), strict concavity of $\mathcal{M}(L)$ (Lemma~\ref{lem:concavity}(2)) combined with $\lim_{L\to\infty}\mathcal{M}(L) = +\infty$ (from $a_c > 0$) forces $\mathcal{M}'(L) > 0$ everywhere up to the Schoenfeld switch, so $\mathcal{M}(L_0) > 0$ implies positivity on the entire interval.
+
+To handle the switch from B\"uthe's bound ($b_\psi = 0.94$) to Schoenfeld's bound ($b_\psi = (\ln R)^2/(2\pi)$) once $X > 10^{19}$, note that $X > 10^{19}$ forces $L > 6 \times 10^9$ (for both $c = 0.1906$ and $c = 0.271$).
+The extra loss is at most $32\cdot 0.429\,(\ln L)^2/(2\pi) < 1{,}108 < 2{,}400$ at $L = 6\times 10^9$, whereas the accumulated linear margin exceeds $4\times 10^{-7} L = 2{,}400$; since $(\ln L)^2/L$ is decreasing thereafter, $\mathcal{M}(L) > 0$ persists for all $L \ge 56$.
+
+Finally, to isolate the exceptional class: suppose $n = p_1 p_2 p_3$ has equal $v_2(p_i-1) = t$ (so $v_2(n-1) = t$) but is \emph{not} a Carmichael number.
+By Korselt's criterion~\cite{Korselt}, some $p \mid n$ satisfies $(p-1) \nmid (n-1)$.
+Taking $m = p$ and $H = \{u \in G_p : u^{n-1} = 1\}$ gives $|H| = g = \gcd(p-1, n/p - 1)$ and $h = (p-1)/g$.
+Because $v_2(g) = v_2(n-1) = t = v_2(p-1)$, the index $h$ is \emph{odd} and strictly greater than $1$, hence $h \ge 3$.
+Since $g \le n/p - 1$, we have $p(p-1) = hgp \le h(n - p) < hn$, giving $p^2 < hn$ and $\ln p < (L + \ln h)/2$.
+Moreover, if $p > n^{2/3}$, then $g < n/p < n^{1/3} < \sqrt{p}$, so Proposition~\ref{prop:multiset-counting} applies identically.
+Thus $n$ falls into either the large-modulus branch ($p > n^{2/3}$), Table~C ($h \ge 32$), or Table~B5 ($3 \le h \le 31$), all already covered by $0.190$ / $0.1906$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Piecewise default bounds $\wpb(n) \le c(\ln n)^2$ for $\ln n \ge 56$ (verified by \texttt{verify\_global\_piecewise.py}).}
+\label{tab:piecewise}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Range of $n$ & Default $c$ & Max base $\lfloor c(b\ln 2)^2\rfloor$ & $\min \mathcal{M}$ at endpoints & Classified $c$ \\
+\midrule
+$[e^{56}, 2^{96})$        & $0.190$ & $841$        & $> 2.5008$  & $0.190$ \\
+$[2^{96}, 2^{128})$       & $0.195$ & $1{,}534$    & $> 0.0765$  & $0.190$ \\
+$[2^{128}, 2^{256})$      & $0.223$ & $7{,}021$    & $> 0.2094$  & $0.190$ \\
+$[2^{256}, 2^{512})$      & $0.242$ & $30{,}479$   & $> 0.2352$  & $0.190$ \\
+$[2^{512}, 2^{1024})$     & $0.254$ & $127{,}963$  & $> 0.2450$  & $0.190$ \\
+$[2^{1024}, 2^{2048})$    & $0.262$ & $527{,}973$  & $> 3.9448$  & $0.190$ \\
+$[2^{2048}, 2^{4096})$    & $0.266$ & $2{,}144{,}136$ & $> 5.5975$ & $0.190$ \\
+$[2^{4096}, 2^{8192})$    & $0.268$ & $8{,}641{,}031$ & $> 3.3903$ & $0.190$ \\
+$[2^{8192}, 2^{16384})$   & $0.270$ & $34{,}822{,}068$ & $> 30.9833$ & $0.190$ \\
+$[2^{16384}, \infty)$     & $0.271$ & ---          & $> 62.7682$ & $0.1906$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:global}]
+An exhaustive check over all $581{,}603$ odd composites in $[15, \psi_2)$ ($581{,}604$ inclusive of $\psi_2 = 1{,}373{,}653$) finds $58$ base-$2$ strong pseudoprimes strictly between $15$ and $\psi_2$, and none passing both bases $2$ and $3$.
+Since $9, 15, 21, 25, 27$ all fail base $2$, and $3/(\ln 29)^2 < 0.2646 < c_{15} := 2/(\ln 15)^2 \approx 0.272720$, the supremum on $[15, \psi_2)$ is attained uniquely at $n = 15$ by base $2$.
+For $\psi_2 \le n < e^{56}$, Sorenson--Webster~\cite{SW2015} gives $\wpb(n) \le 41 < c_{15}(\ln \psi_2)^2$.
+For $n \ge e^{56}$, Theorem~\ref{thm:piecewise} gives $\wpb(n) \le 0.271(\ln n)^2 < c_{15}(\ln n)^2$ (and in fact Table~A alone suffices at $c=0.271$, giving $\mathcal{M}(56) > 4.0936$ for $h=2$ and $> 14.0447$ for $h=4$).
+Because $11$ and $13$ are prime, $15$ is the smallest odd composite exceeding $9$; since $n = 9$ is rejected by base $2$ with $2/(\ln 9)^2 \approx 0.414268 > c_{15}$, the first supremum is attained uniquely at $n = 9$.
+\end{proof}
+
+\paragraph{Input-dependent exclusion criteria and counterexamples.}
+For an exceptional Carmichael number $n = p_1 p_2 p_3$ with $G = \gcd_i(p_i-1)$, $u_i = (p_i-1)/G$ pairwise coprime~\cite{GP}, $A = \sum u_i$, $B = \sum_{i<j} u_i u_j$, $C = u_1 u_2 u_3$, and $K = (n-1)/(GC) = G^2 + (GB+A)/C$ (so $K \mid d := (n-1)/2^s$), the classified bound $0.190 / 0.1906$ is triggered whenever any of the following hold:
+\begin{enumerate}
+  \item \emph{Size and base-$F$ digits ($F = 2^s$, $4s \ge b$):} If $3s \ge b$ then $n < F^3$ is impossible. If $s \ge 2$ and $4s \ge b$, write $n = 1 + A_0 F + B_0 F^2 + C_0 F^3$ with $0 \le A_0, B_0, C_0 < F$ (these are $s$-bit blocks when $F = 2^s$, and base-$F$ digits when any Pocklington-verified odd prime-power divisor~\cite{BLS} is multiplied into $F$). Writing $p_i = 1 + F v_i$ with distinct positive odd $v_1 < v_2 < v_3$ (where $v_i := (G/F)u_i$), the inequalities $5\sum v_i \le 3\prod v_i$ and $15\sum_{i<j} v_i v_j \le 23\prod v_i$ together with $n < F^4$ force $\prod v_i, \sum v_i < F$ and $\sum_{i<j} v_i v_j < 2F$, so the carry $\kappa = \lfloor (\sum_{i<j} v_i v_j)/F\rfloor$ lies in $\{0,1\}$ (and $\kappa = 0$ when $23n \le 15F^4$). Reading the residues mod~$4$ yields $B_0 \equiv \sum_{i<j} v_i v_j \equiv 3 \pmod{4}$ and $(A_0 + C_0) \equiv \sum v_i + \prod v_i + \kappa \equiv \kappa \in \{0,1\} \pmod{4}$.
+  \item \emph{Modular roots:} For $s \ge 2$, we have $4 \mid G$ and hence $K \equiv A/C \equiv -1 \equiv 3 \pmod{4}$ directly from $A + C \equiv 0 \pmod{4}$ (ruled out by $r^2 \equiv -1 \pmod{d}$). For the remaining branches, Conrad~\cite[Theorem~6.1]{ConradMR} shows that every passing base forces equal local Legendre symbols $(\frac{a}{p_i})$. This implies: $K \equiv 5 \pmod{8}$ for $n \equiv 3 \pmod{8}$ passing base $2$ (ruled out by $r^2 \equiv \pm 2$ or $r^4 \equiv -1 \pmod{d}$); and $K \equiv 2 \pmod{3}$ for $v_3(n-1) = 1$ passing base $3$ (ruled out by $r^2 + r + 1 \equiv 0 \pmod{d/3}$). Small prime factors $\ell$ of the auxiliary modulus can be stripped via a single reused exponentiation $2^{d/T} \bmod n$ verifying $2^{(n-1)/\ell} \not\equiv 1 \pmod{n}$.
+\end{enumerate}
+
+\begin{remark}[Scope counterexamples]
+\label{rem:scope-cex}
+The following counterexamples are verified computationally:
+\begin{itemize}
+  \item \emph{Mod $3$ partial order:} If $v_3(n-1) > 1$ and base $3$ does not reach full $3$-adic order $3^{v_3(n-1)}$, then $K \bmod 3$ can take values $1$ or $0$: e.g.,
+  \[
+    11{,}997{,}415{,}267{,}111 = 9283 \cdot 27847 \cdot 46411
+  \]
+  ($v_3 = 2$, base-$3$ order $3^1$, $K \equiv 1 \pmod{3}$), and
+  \[
+    826{,}496{,}889{,}249{,}781 = 38053 \cdot 114157 \cdot 190261
+  \]
+  ($v_3 = 6$, base-$3$ order $3^2$, $K \equiv 0 \pmod{3}$).
+  \item \emph{Mod $q \ge 5$:} Exhausting all nonzero triples $(u_1, u_2, u_3) \bmod q$ shows that $(u_1+u_2+u_3)/(u_1 u_2 u_3)$ covers \emph{all} $q$ residues mod $q$ for every $q \in \{5,7,11,13,17,19\}$; only $q=3$ omits a residue (hitting $\{0, 2\}$ only).
+  \item \emph{Difficult subclass:} For $s=1$, the difficult subclass is $n \equiv 7 \pmod{8}$ with $3 \nmid n-1$ (not $n \equiv 1 \pmod{8}$).
+  The Carmichael number
+  \[
+    1{,}666{,}249{,}981{,}374{,}925{,}914{,}727{,}061{,}303 = 128082263 \cdot 1665069407 \cdot 7813017983
+  \]
+  satisfies $n \equiv 7 \pmod{8}$, $3 \nmid n-1$, $v_2(p_i-1)=1$, and passes all first $10$ prime bases (rejected by $31$).
+\end{itemize}
+\end{remark}
+
+\section{Finite-Range Direct Sums and Cyclic-Group Joint Bounds}
+\label{sec:cyclic}
+
+For a fixed bit-length upper bound $b$ (so $L \le b\ln 2$), let $p_*$ be the first untested prime, and suppose all primes $p < p_*$ pass MR.
+Rescaling to unscaled coordinates, set $\phi(u) = \sum_i w_i \mathbf{1}_{1 \le u \le x_i}$ with $1 < x_i = R b_i < p_*$ and $W(k) = \int_0^\infty \phi(u)\phi(k/u)\dd u / u$, supported on $k < p_*^2$.
+Let $(x, y)$ denote i.i.d.\ draws from $(x_i, w_i)$, and set $N := \mathbb{E}[\min(x, y) - 1]$ (rescaled by $R$ relative to Section~\ref{sec:analytic}).
+Since every proper prime power $q^j$ ($j \ge 2$) in the support satisfies $q < p_*$, we have $\chi(q^j) = 1$ for all $h-1$ non-principal characters $\chi \ne 1$.
+Summing over $\chi \ne 1$ gives $\sum_{\chi\ne 1}\chi(k) = h - 1$ for prime powers $q^j$ with $q < p_*$ and $\sum_{\chi\ne 1}\chi(q) \ge -1$ for primes $q \ge p_*$, so the principal character $\zeta(s)$ drops out completely:
+\[
+  \sum_{\chi\ne 1}\Re\sum_{k\ge 2}\Lambda(k)\chi(k)W(k) \ge (h - 1)(S - U) - U = (h - 1)S - hU,
+\]
+where
+\[
+  S = \sum_{k\ge 2}\Lambda(k)W(k), \qquad
+  U = \sum_{\substack{q \ge p_* \\ q\text{ prime}}}(\ln q)W(q), \qquad
+  V = \sum_{k\ge 2}\Lambda(k)\mathbb{E}\bigl[(\min(x, y/k)-1)_+\bigr].
+\]
+When all non-principal characters are even (and $x_{\max}/x_{\min} \le 54$), summing~\eqref{eq:zero-sum-ub} over the $h-1$ non-principal characters gives the exact finite-range sufficient condition
+\begin{equation}
+\label{eq:finite-disc}
+  (h-1)(S + 2V + 3.07 N - 6.66 + E_0 + Z) - hU > (\lambda L + \beta)N,
+\end{equation}
+where
+\begin{align*}
+  Z &:= \left(\sum_i w_i \ln x_i\right)^2, \\
+  E_0 &:= \mathbb{E}\!\left[\mathbf{1}_{y>x}\left(2x\ln\frac{x+y}{2x} + (y-x)\ln\frac{53(x+y)}{55(y-x)}\right)\right].
+\end{align*}
+For branches containing possibly odd non-principal characters ($4 \le h \le 31$ and $h \ge 32$), we use the same inequality with $3.07$ replaced by $1.68$ and $E_0 = Z = 0$.
+Moreover, dividing~\eqref{eq:finite-disc} (or its non-even counterpart) by $(h-1)N$ isolates the $h$-dependent term $-\frac{h}{h-1}\frac{U}{N}$, which is strictly increasing in $h$ since $U \ge 0$, while the average conductor bound $(\lambda/(h-1))L + \beta/(h-1)$ is non-increasing in $h$; hence verifying only the minimal $h$ in any family suffices.
+Notice that all three $h=2$ sources in Lemma~\ref{lem:reduction} yield even characters (if $n=pq$ with $h=2$, then $q-1 = 2g$ with $g$ even implies $q \equiv 1 \pmod{4}$; in subcases 3(b) and 3(c), the chosen Legendre character or product is even), and $h=3$ characters have odd order and are therefore even.
+
+\begin{definition}[Multi-base $\ell$-adic cyclic-group criterion]
+\label{def:cyclic}
+Let $n > 1$ be odd, $A = (a_1,\dots,a_m)$ units modulo $n$ passing Fermat's congruence, and $S$ a finite set of primes containing $2$.
+For each $\ell \in S$ with $e = v_\ell(n-1) > 0$, set $x_i := a_i^{(n-1)/\ell^e} \bmod n$.
+We say $A$ passes the criterion for $S$ if:
+\begin{enumerate}
+  \item \emph{Uniform $\ell$-adic order:} For each $x_i$ of order $\ell^k > 1$, the element $w = x_i^{\ell^{k-1}}$ satisfies $\Phi_\ell(w) \equiv 0 \pmod{n}$ (for $\ell = 2$, this is the MR $-1$ condition).
+  \item \emph{Common cyclic group:} Choosing $x_j$ of maximal order, every $x_i$ lies in $\langle x_j \rangle$.
+\end{enumerate}
+\end{definition}
+
+Condition~(1) forces $v_\ell(\ord_p(a_i))$ to be independent of $p \mid n$, and condition~(2) holds if and only if every integer-power product of the $a_i$ also passes condition~(1).
+Membership $x \in \langle g \rangle$ (with $\ord(g) = \ell^k$) is tested without enumerating $\langle g \rangle$ by finding the unique $0 \le j < \ell$ such that $(xg^j)^{\ell^{k-1}} \equiv 1 \pmod{n}$ and descending to $k-1$ by replacing $(x, g)$ with $(xg^j, g^\ell)$.
+
+In the exceptional class $n = p_1 p_2 p_3$ with equal $v_2(p_i-1)$, suppose $M \mid \gcd(p_1-1, p_2-1, p_3-1)$.
+For each prime-power factor $\ell^e \parallel M$, either $v_\ell(p_1-1) = v_\ell(p_2-1) = v_\ell(p_3-1) =: r \ge e$ across all three prime factors (automatic for $\ell=2$; even when $r < v_\ell(n-1)$ or $k_{\max,\ell} < e$, because $\gcd((n-1)/\ell^{v_\ell(n-1)}, \ell) = 1$, the power map $a \mapsto a^{(n-1)/\ell^{v_\ell(n-1)}} \bmod p_i$ still surjects onto $C_{\ell^r}(p_i)$ with the same $\ell$-adic order as $a^{(p_i-1)/\ell^r}$, so the isomorphism on $\langle x_j \rangle$ extends to $C_{\ell^e}(p_1) \xrightarrow{\sim} C_{\ell^e}(p_2)$), yielding an order-$M$ cyclic character family generated by $\chi_1\chi_2^{-u}$ ($\gcd(u,M)=1$) with
+\[
+  h = M, \qquad \sum_{\chi\ne 1}\ln f_\chi = (M-1)\ln(p_1 p_2) \le \frac{2(M-1)}{3}L.
+\]
+Every character in this family is \emph{even}: if $M$ is odd this is automatic, while if $M$ is even then $\gcd(u,M)=1$ forces $u$ odd and $v_2(p_1-1) = v_2(p_2-1)$ forces $(p_1-1)/M$ and $(p_2-1)/M$ to share the same parity, so $\chi_1(-1) = \chi_2(-1) = \chi_2^{-u}(-1)$ and hence $(\chi_1\chi_2^{-u})(-1) = +1$.
+If instead some odd prime $\ell$ has unequal $v_\ell(p_i-1)$ with $v_\ell(n-1) > \min_i v_\ell(p_i-1)$, then all tested bases must be $\ell$-th powers modulo a prime factor $p_r$ attaining $v_\ell(p_r-1) > \min_i v_\ell(p_i-1)$; since $(p_r-1)\mid(n/p_r-1)$ implies $p_r < \sqrt{n}$, this produces an even order-$\ell$ family of average log-conductor $< \frac{1}{2}L$ (checked explicitly by the odd-$\ell$ branches in \texttt{verify\_grhmr\_intervals.py}).
+Taking the maximum base count over this family and the non-exceptional branches gives Table~\ref{tab:finite-ranges}.
+
+\begin{table}[ht]
+\centering
+\caption{Prime-base counts verified by \texttt{code/verify\_grhmr\_intervals.py} ($10^{-36}$ integer intervals).}
+\label{tab:finite-ranges}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+Bit length $b$ & Default & $M \ge 6$ & $M \ge 8$ & $M \ge 10$ & $M \ge 12$ & $M \ge 16$ & Classified \\
+\midrule
+$112$ & $173$ & --- & --- & --- & --- & --- & --- \\
+$128$ & $225$ & $202$ & $184$ & $175$ & $175$ & $175$ & $175$ \\
+$192$ & $501$ & $453$ & $410$ & $390$ & $378$ & $377$ & $377$ \\
+$256$ & $872$ & $795$ & $720$ & $683$ & $662$ & $650$ & $650$ \\
+$384$ & $1{,}887$ & $1{,}741$ & $1{,}573$ & $1{,}491$ & $1{,}442$ & $1{,}392$ & $1{,}392$ \\
+$512$ & $3{,}252$ & $3{,}015$ & $2{,}724$ & $2{,}580$ & $2{,}495$ & $2{,}399$ & $2{,}385$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Applying three-segment weight optimization ($b \in \{88, 108, 128\}$) together with a $57$-point fallback weight table on six tight $M \ge 10$ entries to the $188$-entry $128$-bit lookup tables covering $[82, 128]$ (indexed by bit length and top $3$ bits) further lowers the upper endpoints to $225$ (default, last base $1{,}427$), $195$ ($M=6$, last base $1{,}187$), $177$ ($M=8$, last base $1{,}051$), and $169$ ($M \ge 10$, last base $1{,}009$).
+All four tables and all $459$ dyadic large-modulus intervals ($53 \le j \le 511$) at $0.130L^2$ pass the independent $10^{-36}$ verifier \texttt{code/verify\_grhmr\_intervals.py}.
+
+\begin{remark}[Two implementation and completeness pitfalls]
+\label{rem:cyclic-pitfalls}
+\begin{enumerate}
+  \item \emph{Odd $\ell \ge 5$ completeness:} If $\ell = 3$ and base~$3$ passes, then $p_1 \equiv p_2 \equiv p_3 \pmod{4}$ and quadratic reciprocity imply that $(\frac{3}{p_i})$ depends only on $p_i \bmod 3$; hence equal Legendre symbols forbid $(2,2,1) \pmod{3}$, forcing all three factors of an equal-$v_2$ Carmichael number to satisfy $v_3(p_i-1) \ge 1$ even if $k_{\max,3} = 0$.
+  For $\ell \ge 5$, however, exceptional numbers can pass base $\ell$ with $v_\ell(p_1-1) = v_\ell(p_2-1) = 0$; one must verify $k_{\max,\ell} \ge 1$ before applying the reduced table.
+  \item \emph{Single-generator tracking for $8$th roots:} One cannot store representatives squaring to $+c$ and $-c$ independently ($c = 2^d$).
+  The equal-$v_2$ Carmichael number
+  \begin{align*}
+    n &= 170143888292870558381447069306812622761 \\
+      &= 2246854923433 \cdot 6740564770297 \cdot 11234274617161
+  \end{align*}
+  has $s=3$ and passes $2, 19, 41$ with $c^2 \equiv -1 \pmod{n}$.
+  Setting $x = 19^d$ and $y = 41^d$, we have $x^4 \equiv y^4 \equiv -1 \pmod{n}$ and $x^2 y^2 \equiv 1 \pmod{n}$, yet $x^2$ and $y^2$ flip signs relative to $c$ across the prime factors, yielding $\gcd(xy-1, n) = 6740564770297$ and $\gcd(xy+1, n) = p_1 p_3$.
+  A correct implementation must derive $g^3, g^5, g^7$ from a single maximal-order generator $g$.
+\end{enumerate}
+\end{remark}
+
+\section{Sharp Variational Limit and Signed Fourier Dual Obstruction}
+\label{sec:obstruction}
+
+We break the proof of Theorem~\ref{thm:obstruction} into three self-contained propositions covering nonnegative weights, sign-changing $\phi$ with $W \ge 0$, and sign-changing $W$.
+
+\begin{proposition}[Nonnegative $L^2$ maximizer]
+\label{prop:var-nonneg}
+Over all nonzero nonnegative $\phi \in L^2(0,\infty)$, we have
+\[
+  \sup_{\phi \ge 0,\,\phi \ne 0} \frac{D_2(\phi)}{N_0(\phi)} = \rho := \frac{2}{B} \approx 1.146171960344,
+\]
+where $B > 1$ is the unique root of $2\sqrt{B^2 - \frac{1}{4}}\,\ln B = \arccos\!\bigl(-\frac{1}{2B}\bigr)$, satisfying
+\[
+  1.74493886536930855 < B < 1.74493886536930856.
+\]
+Consequently, $c_{\mathrm{crit}} = (1/(2\rho))^2 = B^2/16 \approx 0.190300727742 > 0.190$.
+\end{proposition}
+
+\begin{proof}
+Setting $g(u) = e^{u/2}\phi(e^u)$ gives $\|g\|_2^2 = N_0(\phi)$ and, by Cauchy--Schwarz,
+\[
+  A(\phi) = \int_{-\infty}^0 e^{u/2}(g*g)(u)\dd u \le \|g\|_2^2 \int_{-\infty}^0 e^{u/2}\dd u = 2N_0(\phi).
+\]
+Hence if $\phi \notin L^1(0,\infty)$ then $D_2(\phi) = -\infty$.
+Let $\phi_j \ge 0$ be a maximizing sequence with $N_0(\phi_j) = 1$ and $D_2(\phi_j) > 0$; then $M(\phi_j)^2 < 2A(\phi_j) \le 4$, so $\|\phi_j\|_1 \le 2$.
+Passing to a weak $L^2$ limit $\phi \ge 0$, for any $T > 1$ we have
+\[
+  \iint_{\substack{xy \le 1 \\ x > T}} \phi_j(x)\phi_j(y)\dd x\dd y
+  \le \int_T^\infty \frac{\phi_j(x)}{\sqrt{x}}\dd x \le \frac{2}{\sqrt{T}},
+\]
+and symmetrically for $y > T$.
+On $[0,T]^2$ the kernel $\mathbf{1}_{xy \le 1}$ is Hilbert--Schmidt (compact), so $A(\phi_j) \to A(\phi)$.
+By weak lower semicontinuity (testing $\phi_j \rightharpoonup \phi$ against $\mathbf{1}_{[0,R]}$ and letting $R \to \infty$ by monotone convergence), $M(\phi) \le \liminf M(\phi_j)$ and $N_0(\phi) \le 1$, so a nonnegative maximizer $\phi_*$ with $N_0(\phi_*) = 1$ exists (otherwise renormalizing would exceed the supremum).
+
+Let $\rho := \sup D_2(\phi)/N_0(\phi)$ and $T\phi(x) := 2\int_0^{1/x}\phi(y)\dd y - M(\phi)$.
+The first-order optimality condition under $\phi \ge 0$ is $\rho\phi(x) = (T\phi(x))_+$.
+Since $T\phi$ is continuous, non-increasing, tends to $M(\phi) > 0$ as $x \downarrow 0$, and tends to $-M(\phi) < 0$ as $x \to \infty$, compact support $[0, B]$ is forced automatically.
+Notice $B > 1$: otherwise $1/B \ge B$, forcing $\phi_*$ to be constant on $(0, B)$ and $T\phi_*(B) = M(\phi_*) > 0$, contradicting $T\phi_*(B) = 0$.
+Rescaling so $\phi_*(0) = 1$, we get $\phi_*(x) = 1$ on $(0, 1/B]$, $\rho = M(\phi_*)$, and at $x = B$: $0 = 2/B - \rho$, so $\rho = 2/B$.
+Differentiating $\rho\phi_*(x) = 2\int_0^{1/x}\phi_*(y)\dd y - M(\phi_*)$ twice on $(1/B, B)$ yields the Euler ODE $x^2\phi_*'' + 2x\phi_*' + B^2\phi_* = 0$.
+Setting $\omega := \sqrt{B^2 - 1/4}$ and enforcing $\phi_*(B) = 0$ and $\phi_*'(1/B) = 0$ uniquely gives
+\[
+  \phi_*(x) = \frac{1}{\sqrt{Bx}}\left[\cos\bigl(\omega\ln(Bx)\bigr) + \frac{\sin\bigl(\omega\ln(Bx)\bigr)}{2\omega}\right], \qquad \frac{1}{B} < x < B,
+\]
+with $2\omega\ln B = \arccos(-1/(2B))$.
+On $B > 1$ the left-hand side strictly increases while the right-hand side strictly decreases, so the root is unique.
+Outward-rounded $10^{-45}$ interval arithmetic in \texttt{code/verify\_variational\_obstruction.py} verifies the bracket on $B$, $\rho = 2/B$, and $c_{\mathrm{crit}} = B^2/16 > 0.190300727742$.
+\end{proof}
+
+\begin{proposition}[Sign-changing $\phi$ with nonnegative self-convolution]
+\label{prop:var-signed}
+There exist real-valued, sign-changing functions $\phi \in L^1 \cap L^2$ with $W = \phi *_{\times} \phi \ge 0$ (whose autocorrelation $C_G$ can take negative values).
+Nevertheless, for every real-valued $\phi \in L^1(0,\infty) \cap L^2(0,\infty)$ satisfying $W \ge 0$, one still has $D_2(\phi) \le (2/B)N_0(\phi)$.
+\end{proposition}
+
+\begin{proof}
+For existence, the polynomial $P(z) = 1 + 2z - 2z^2 + 4z^3 + 4z^4$ satisfies
+\[
+  P(z)^2 = 1 + 4z + 28z^4 + 32z^7 + 16z^8,
+\]
+whose coefficients are all nonnegative (producing $W \ge 0$ when translated to shifted step functions), while its lag-$2$ autocorrelation equals $1(-2) + 2(4) + (-2)(4) = -2 < 0$.
+
+For the upper bound, set $\Delta := 2\ln B$, $\rho := 2/B$, and $k(u) := e^{u/2}$ for $u < 0$ and $-e^{u/2}$ for $u > 0$.
+Consider the meromorphic function
+\[
+  m(s) := \rho\,\frac{e^{-\Delta s} - B/(s - 1/2)}{1 + Be^{-\Delta s}/(s + 1/2)}
+        = -\frac{2}{s - 1/2} + \rho e^{-\Delta s}\,\frac{s^2 + \omega^2}{(s - 1/2)D(s)},
+  \qquad D(s) := s + \tfrac{1}{2} + Be^{-\Delta s}.
+\]
+On the imaginary axis $s = it$, the numerator is $e^{-i\Delta t}$ times the conjugate of the denominator, so $|m(it)| \equiv \rho$.
+
+We first show that $D(s)$ has no zeros in $\Re s > 0$ and only simple zeros at $\pm i\omega$ on $\Re s = 0$.
+Suppose $D(\sigma + it) = 0$ with $\sigma \ge 0$ and $t \ge 0$ (by conjugate symmetry).
+Then $|s + 1/2| = Be^{-\Delta\sigma} \le B$, giving $t = \sqrt{B^2 e^{-2\Delta\sigma} - (\sigma + 1/2)^2} \le \sqrt{B^2 - 1/4} = \omega$ (strictly when $\sigma > 0$).
+The real part gives $\cos(\Delta t) = -(\sigma + 1/2)e^{\Delta\sigma}/B < 0$, while the imaginary part gives $\sin(\Delta t) = te^{\Delta\sigma}/B \ge 0$.
+Since $5\pi/(2\Delta) > 7.05 > B$ (verified in \texttt{code/verify\_variational\_obstruction.py}), no higher branch occurs, so $\Delta t \in (\pi/2, \pi]$.
+On $(\pi/2, \pi]$ the function $-\cos\theta$ is strictly increasing; if $\sigma > 0$ then $\Delta t < \Delta\omega$ gives
+\[
+  \sigma + \tfrac{1}{2} = Be^{-\Delta\sigma}\bigl(-\cos(\Delta t)\bigr) < B\bigl(-\cos(\Delta\omega)\bigr) = \tfrac{1}{2},
+\]
+a contradiction.
+Hence $\sigma = 0$ and $t = \omega$.
+At any zero of $D(s)$, we have $D'(s) = 1 - \Delta B e^{-\Delta s} = 1 + \Delta(s + 1/2)$, so $\Re D'(\pm i\omega) = 1 + \Delta/2 > 0$; thus $\pm i\omega$ are simple zeros and cancel the numerator factor $s^2 + \omega^2$.
+Moreover, in any half-plane $\Re s \ge -c$, any zero satisfies $|s + 1/2| \le Be^{\Delta c}$, so there are only finitely many such zeros; thus there is a strict spectral gap $\sigma_1 > 0$.
+
+At $s = 1/2$, using $Be^{-\Delta/2} = 1$, the residue of $m(s)$ equals $-2 + 1 = -1$.
+Hence $m_+(s) := m(s) + \frac{1}{s - 1/2}$ has a removable singularity at $s = 1/2$ and is holomorphic in $\Re s > -\sigma_1$.
+Writing $z = s - 1/2$ and recalling $Be^{-\Delta/2} = 1$, the inverse Laplace transform of $m(s)$ is the finite real Borel measure
+\[
+  \mu = k(u)\dd u + \rho\,\delta_\Delta + \rho\,\mathbf{1}_{u>\Delta}\,e^{(u-\Delta)/2} f(u - \Delta)\dd u = \rho\,\delta_\Delta + \tilde{\mu},
+\]
+where $\tilde{\mu} \in L^1(\mathbb{R})$ decays exponentially as $u \to \pm\infty$: as $u \to -\infty$ this is immediate from $k(u) = e^{u/2}$, while as $u \to +\infty$, subtracting the jump contributions at $u = 0$ (jump $-1$) and $u = 2\Delta$ (jump $-2$, from the $-1$ jump of $f$ at $t = \Delta$) leaves a Laplace transform holomorphic in $\Re s > -\sigma_1$ and $O(|s|^{-2})$ on vertical strips, so shifting the Bromwich contour to $\Re s = -\sigma_1/2$ yields $\tilde{\mu}(u) = O(e^{-\sigma_1 u/2})$.
+On $\Re z > 0$, the Laplace transform $\mathcal{L}[f](z)$ satisfies $(z + 1 + e^{-\Delta z})\mathcal{L}[f](z) = B^2/z - e^{-\Delta z}$.
+Thus $f(t) = 0$ for $t < 0$, $f(t) = B^2(1 - e^{-t})$ on $(0, \Delta)$ (jumping down by $1$ at $t = \Delta$, so $f(\Delta^+) = B^2 - 2 > 1.044 > 0$), and $f'(t) + f(t) = B^2 - f(t - \Delta)$ for $t > \Delta$.
+By induction on the intervals $[n\Delta, (n+1)\Delta]$, whenever $0 \le f(t - \Delta) \le B^2$, the forcing term $B^2 - f(t - \Delta)$ lies in $[0, B^2]$, so $0 \le f(t) \le B^2$ holds for all $t > 0$.
+In particular, $\mu \ge k(u)\dd u$ as Borel measures.
+
+For any real-valued $\phi \in L^1(0,\infty) \cap L^2(0,\infty)$ with $W \ge 0$, set $G(u) := e^{u/2}\phi(e^u) \in L^2(\mathbb{R})$ and $F := G * G \ge 0$.
+Because $G \in L^2(\mathbb{R})$, $F \in C_0(\mathbb{R})$ is continuous and bounded ($|F| \le \|G\|_2^2$), $\widehat{F}(t) = \int_{\mathbb{R}} F(u)e^{-itu}\dd u = \widehat{G}(t)^2 \in L^1(\mathbb{R})$ directly by Plancherel's identity, and Fourier inversion $F(u) = \frac{1}{2\pi}\int_{\mathbb{R}} \widehat{F}(t)e^{itu}\dd t$ holds pointwise everywhere.
+Furthermore, since $e^{u/2}G \in L^1(\mathbb{R})$, we have $\int_{\mathbb{R}} |k(u)|F(u)\dd u \le \int_{\mathbb{R}} e^{u/2}(|G|*|G|)(u)\dd u = \|\phi\|_1^2 < \infty$, and $\mu = \rho\delta_\Delta + \tilde{\mu}\dd u$ is a finite Borel measure with $m(s) = \int_{\mathbb{R}} e^{-su}\dd\mu(u)$.
+Fubini's theorem and Plancherel's identity therefore apply directly without truncation or density:
+\[
+  D_2(\phi) = \int_{\mathbb{R}} k(u)F(u)\dd u
+  \le \int_{\mathbb{R}} F(u)\dd\mu(u)
+  = \frac{1}{2\pi}\int_{\mathbb{R}} m(-it)\widehat{F}(t)\dd t
+  \le \frac{\rho}{2\pi}\int_{\mathbb{R}} |\widehat{G}(t)|^2\dd t
+  = \rho N_0(\phi).
+\]
+\end{proof}
+
+\begin{proposition}[Six-interval Fourier dual certificate]
+\label{prop:fourier-dual}
+Define $q(u) := e^{u/2}$ for $u < 0$, $q(u) := -c_j e^{u/2}$ on $[u_{j-1}, u_j)$ for $j = 1,\dots,6$, and $q(u) := 0$ for $u \ge 3$, with knots and exact rational coefficients given in Table~\ref{tab:fourier-knots}.
+Then $\|\widehat{q}\|_\infty < 1.147$, and consequently for any real-valued $\phi \in L^1 \cap L^2$ with $W = \phi *_{\times} \phi$,
+\[
+  D_\pm(W) := \int_0^1 W(t)\dd t - \int_1^\infty |W(t)|\dd t \le 1.147\,N_0(\phi),
+\]
+implying $c_{\mathrm{crit}} \ge \frac{1}{4(1.147)^2} \approx 0.1900260640 > 0.190$.
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\caption{Six-interval Fourier dual certificate $q(u)$ (all $|c_j| \le 1$).}
+\label{tab:fourier-knots}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+$j$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ \\
+\midrule
+$[u_{j-1}, u_j)$ & $[0, 0.95)$ & $[0.95, 1.35)$ & $[1.35, 1.65)$ & $[1.65, 2)$ & $[2, 2.5)$ & $[2.5, 3)$ \\
+$c_j$ & $1$ & $-0.928854$ & $0.677952$ & $-0.178142$ & $0.016345$ & $-0.001144$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}
+Since $|c_j| \le 1$ on every interval, $D_\pm(W) \le \int_{\mathbb{R}} q(u)F(u)\dd u \le \|\widehat{q}\|_\infty N_0(\phi)$ by Plancherel's identity.
+Integration by parts expresses the Fourier transform as
+\[
+  \widehat{q}(\xi) = \int_{-\infty}^3 q(u)e^{-i\xi u}\dd u
+  = \frac{1}{1/2 - i\xi}\sum_{k=0}^6 \alpha_k e^{(1/2 - i\xi)u_k},
+\]
+with $\alpha_0 = 1 + c_1 = 2$, $\alpha_k = c_{k+1} - c_k$ ($1 \le k \le 5$), and $\alpha_6 = -c_6$.
+Using outward-rounded $10^{-45}$ integer intervals (in \texttt{code/verify\_variational\_obstruction.py}), we verify:
+\begin{itemize}
+  \item \emph{Tail ($|\xi| \ge 16$):} $|\widehat{q}(\xi)| \le (1/4 + 16^2)^{-1/2}\sum_{k=0}^6 |\alpha_k|e^{u_k/2} < 0.675033 < 0.676$.
+  \item \emph{Second derivative:} $|\widehat{q}''(\xi)| \le \int_{-\infty}^3 u^2 |q(u)|\dd u < 18.9504 < 19$.
+  \item \emph{Grid ($[0, 16]$, step $h = 1/500$, $8{,}001$ points):} $\max_m |\widehat{q}(m/500)| \le 1.146891686960$ (attained at $\xi = 0$).
+\end{itemize}
+Applying the complex linear interpolation bound $|f(\xi) - L(\xi)| \le \frac{h^2}{8}\sup |f''|$ (which holds for complex-valued $C^2$ functions without any $\sqrt{2}$ loss via the nonnegative Peano Green's function $f(\xi) - L(\xi) = -\int G(\xi, t)f''(t)\dd t$) to $\widehat{q}(\xi)$ adds at most $0.00000948$, yielding $\|\widehat{q}\|_\infty < 1.14690117 < 1.147$ everywhere on $\mathbb{R}$ (since $|\widehat{q}(-\xi)| = |\widehat{q}(\xi)|$).
+Hence $c_{\mathrm{crit}} \ge \frac{1}{4(1.147)^2} = 0.1900260640\dots > 0.190$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:obstruction}]
+Part~(1) combines Propositions~\ref{prop:var-nonneg} and~\ref{prop:var-signed}; Part~(2) is Proposition~\ref{prop:fourier-dual}.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:obstruction} does not rule out all improvements to deterministic primality testing under GRH: it shows only that within the single-character Guinand--Weil absolute zero-sum framework for pure prime-base MR, weight tuning cannot push the asymptotic constant below $0.190$.
+Crossing this barrier requires incorporating additional arithmetic structure beyond a single MR prefix (such as hybrid MR and Lucas tests).
+\end{remark}
+
+\section{Reproducibility and AI Assistance Statement}
+\label{sec:repro}
+
+\paragraph{Reproducibility.}
+All numerical checks are implemented in three standalone Python~3 scripts (standard library only, no third-party dependencies, raising \texttt{RuntimeError} on any failure):
+\begin{itemize}
+  \item \texttt{code/verify\_global\_piecewise.py} ($10^{-40}$ intervals, $\sim 0.5\,$s): Theorems~\ref{thm:global} and~\ref{thm:piecewise}, Proposition~\ref{prop:multiset-counting}, and Remarks~\ref{rem:scope-cex} and~\ref{rem:cyclic-pitfalls}(2).
+  \item \texttt{code/verify\_grhmr\_intervals.py} ($10^{-36}$ intervals, $\sim 250\,$s): Theorem~\ref{thm:cyclic} (all four $188$-entry $128$-bit tables, $112$--$512$ bit ranges, $30$ cyclic-group endpoints, and $459$ dyadic large-modulus intervals).
+  \item \texttt{code/verify\_variational\_obstruction.py} ($10^{-45}$ intervals, $\sim 0.3\,$s): Theorem~\ref{thm:obstruction} (root bracketing of $B$, delay-ODE checks, polynomial witness, and the $8{,}001$-point Fourier dual certificate).
+\end{itemize}
+
+\paragraph{Lean~4 formalization.}
+The algebraic, group-theoretic, combinatorial, and counterexample core is additionally formalized in Lean~4.37.1 / Mathlib4~v4.37.1 under \texttt{formal/} (package \texttt{GrhMrExplicit}).
+It comprises five modules: \texttt{Basic}, \texttt{SubgroupReduction}, \texttt{MultisetCounting}, \texttt{InputCriteria}, and \texttt{CyclicCriterion}.
+Together they cover Lemma~\ref{lem:prime-closure}, the subgroup/order core of Lemma~\ref{lem:reduction}, the Korselt bottleneck isolation of Theorem~\ref{thm:piecewise}, the combinatorial injection of Proposition~\ref{prop:multiset-counting}, the input-dependent bit-block and mod~$4/8/3$ criteria, the algebraic equivalence of Definition~\ref{def:cyclic}, the polynomial witness $P(z)^2$, and the $8$th-root counterexample of Remark~\ref{rem:cyclic-pitfalls}(2) via kernel \texttt{decide}.
+All $26$ exported main theorems build with zero \texttt{sorry} and zero \texttt{native\_decide}, depending solely on the standard Lean axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+
+\paragraph{AI Assistance Statement.}
+AI assistants (including Google Gemini and OpenAI GPT models) were used to assist in exploratory derivations, drafting portions of this manuscript, and writing/cross-checking the independent Python interval-verification scripts.
+The author formulated the research questions, reviewed the mathematical arguments and numerical certificates, and takes full responsibility for the correctness and final content of this paper.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
