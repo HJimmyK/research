@@ -52,8 +52,6 @@ All numerical inequalities and counterexamples are independently certified by ou
 \textbf{Keywords:} Miller--Rabin primality test, Generalized Riemann Hypothesis, explicit witness bounds, Guinand--Weil explicit formula, variational optimization, Fourier duality.
 \end{center}
 
-\tableofcontents
-
 \section{Introduction}
 \label{sec:intro}
 
@@ -804,6 +802,9 @@ Crossing this barrier requires incorporating additional arithmetic structure bey
 \label{sec:repro}
 
 \paragraph{Reproducibility.}
+All verification scripts and Lean~4 formalization files are publicly available at
+\url{https://github.com/HJimmyK/research/tree/grh-mr-explicit-v1.0/grh-mr-explicit}
+(tag \texttt{grh-mr-explicit-v1.0}).
 All numerical checks are implemented in three standalone Python~3 scripts (standard library only, no third-party dependencies, raising \texttt{RuntimeError} on any failure):
 \begin{itemize}
   \item \texttt{code/verify\_global\_piecewise.py} ($10^{-40}$ intervals, $\sim 0.5\,$s): Theorems~\ref{thm:global} and~\ref{thm:piecewise}, Proposition~\ref{prop:multiset-counting}, and Remarks~\ref{rem:scope-cex} and~\ref{rem:cyclic-pitfalls}(2).
@@ -818,8 +819,8 @@ Together they cover Lemma~\ref{lem:prime-closure}, the subgroup/order core of Le
 All $26$ exported main theorems build with zero \texttt{sorry} and zero \texttt{native\_decide}, depending solely on the standard Lean axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
 
 \paragraph{AI Assistance Statement.}
-AI assistants (including Google Gemini and OpenAI GPT models) were used to assist in exploratory derivations, drafting portions of this manuscript, and writing/cross-checking the independent Python interval-verification scripts.
-The author formulated the research questions, reviewed the mathematical arguments and numerical certificates, and takes full responsibility for the correctness and final content of this paper.
+AI assistants were used during the preparation of this work: OpenAI's GPT-6.1~Sol and GPT-6.2~Sol models were used for the primary mathematical derivations and draft proofs, while Google's Gemini~Neon and Gemini~Helium models were used for manuscript verification, formal paper writing, development of the independent interval-verification scripts, and the Lean~4 formalization.
+The author formulated the research questions, reviewed all mathematical arguments, numerical certificates, and formal proofs, and takes full responsibility for the correctness and final content of this paper.
 
 \bibliographystyle{plain}
 \bibliography{refs}
