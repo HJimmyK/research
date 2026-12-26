@@ -39,6 +39,24 @@ def ceil_div(a: int, b: int) -> int:
     return -((-a) // b)
 
 
+def fmt_lo(val: int, digits: int) -> str:
+    """Format val / SCALE rounded strictly downward (toward -infinity)."""
+    p = 10**digits
+    q = floor_div(val * p, SCALE)
+    sign = "-" if q < 0 else ""
+    q = abs(q)
+    return f"{sign}{q // p}.{q % p:0{digits}d}"
+
+
+def fmt_hi(val: int, digits: int) -> str:
+    """Format val / SCALE rounded strictly upward (toward +infinity)."""
+    p = 10**digits
+    q = ceil_div(val * p, SCALE)
+    sign = "-" if q < 0 else ""
+    q = abs(q)
+    return f"{sign}{q // p}.{q % p:0{digits}d}"
+
+
 class Iv:
     """Outward-rounded closed interval [lo / SCALE, hi / SCALE]."""
 
@@ -121,7 +139,7 @@ class Iv:
         return self.hi / SCALE
 
     def __repr__(self) -> str:
-        return f"[{self.lo / SCALE:.18f}, {self.hi / SCALE:.18f}]"
+        return f"[{fmt_lo(self.lo, 18)}, {fmt_hi(self.hi, 18)}]"
 
 
 def iv_sqrt(x: Iv) -> Iv:
@@ -342,16 +360,18 @@ def verify_part3_fourier_dual() -> None:
         p1 = 2 * u1 * u1 - 8 * u1 + 16
         seg = exp_u[j + 1] * p1 - exp_u[j] * p0
         m2 = m2 + seg * abs(cj)
+    require(m2.hi < Iv.from_f(Fraction(189504, 10000)).lo, f"Expected M_2 < 18.9504, got {m2}")
     require(m2.hi < 19 * SCALE, f"Expected M_2 < 19, got {m2}")
-    print(f"  Second-derivative bound M_2 in {m2} (< 19)")
+    print(f"  Second-derivative bound M_2 in {m2} (< 18.9504 < 19)")
 
     # High-frequency tail |xi| >= 16
     sum_jump = Iv.from_int(0)
     for ak, ek in zip(alphas, exp_u):
         sum_jump = sum_jump + ek * abs(ak)
     tail_ub = sum_jump / iv_sqrt(Iv.from_frac(1, 4) + 16 * 16)
+    require(tail_ub.hi < Iv.from_f(Fraction(675033, 1000000)).lo, f"Expected tail < 0.675033, got {tail_ub}")
     require(tail_ub.hi < Iv.from_f(Fraction("0.676")).lo, f"Expected tail < 0.676, got {tail_ub}")
-    print(f"  Tail bound (|xi| >= 16)     in {tail_ub} (< 0.676)")
+    print(f"  Tail bound (|xi| >= 16)     in {tail_ub} (< 0.675033 < 0.676)")
 
     # Grid evaluation on [0, 16] with step h = 1/500 (8,001 points)
     step_inv = 500
@@ -398,14 +418,21 @@ def verify_part3_fourier_dual() -> None:
     interp_err = (m2 / (8 * step_inv * step_inv))
     total_ub = Iv(0, max_mod_hi) + interp_err
     target = Iv.from_f(Fraction("1.147"))
-    require(total_ub.hi < target.lo, f"Expected ||q_hat||_inf < 1.147, got {total_ub.hi / SCALE:.12f}")
+    require(max_mod_hi <= Iv.from_f(Fraction(1146891686961, 10**12)).lo, f"Grid max exceeded 1.146891686961: {fmt_hi(max_mod_hi, 15)}")
+    require(interp_err.hi <= Iv.from_f(Fraction(948, 10**8)).lo, f"Interp error exceeded 0.00000948: {fmt_hi(interp_err.hi, 12)}")
+    require(total_ub.hi < Iv.from_f(Fraction(114690117, 10**8)).lo, f"Total ub exceeded 1.14690117: {fmt_hi(total_ub.hi, 12)}")
+    require(total_ub.hi < target.lo, f"Expected ||q_hat||_inf < 1.147, got {fmt_hi(total_ub.hi, 12)}")
 
     c_dual = Iv.from_int(1) / (target * target * 4)
-    require(c_dual.lo > Iv.from_f(Fraction("0.19002606")).hi, f"Unexpected dual bound: {c_dual}")
-    print(f"  Grid max |q_hat(xi_m)| <= {max_mod_hi / SCALE:.12f} (at xi={max_xi:.3f})")
-    print(f"  Interp error h^2*M2/8  <= {interp_err.to_float_hi():.12f}")
-    print(f"  Certified ||q_hat||_inf < {total_ub.to_float_hi():.12f} < 1.147")
-    print(f"  Certified c_crit       >= 1/(4*1.147^2) = {c_dual.to_float_lo():.10f} > 0.190")
+    require(c_dual.lo > Iv.from_f(Fraction(1900260639, 10**10)).hi, f"Unexpected dual bound: {c_dual}")
+    cmqr_ub = Iv.from_f(Fraction(114731, 100000))
+    cmqr_c = Iv.from_int(1) / (cmqr_ub * cmqr_ub * 4)
+    require(cmqr_c.lo > Iv.from_f(Fraction(18992338, 10**8)).hi and cmqr_c.hi < Iv.from_f(Fraction(1899234, 10**7)).lo, f"Unexpected CMQR bound: {cmqr_c}")
+    print(f"  Grid max |q_hat(xi_m)| <= {fmt_hi(max_mod_hi, 12)} (at xi={max_xi:.3f})")
+    print(f"  Interp error h^2*M2/8  <= {fmt_hi(interp_err.hi, 12)}")
+    print(f"  Certified ||q_hat||_inf < {fmt_hi(total_ub.hi, 12)} < 1.147")
+    print(f"  Certified c_crit       >= 1/(4*1.147^2) > {fmt_lo(c_dual.lo, 10)} > 0.190")
+    print(f"  CMQR Thm 5 comparison  : 1/(4*1.14731^2) in [{fmt_lo(cmqr_c.lo, 10)}, {fmt_hi(cmqr_c.hi, 10)}]")
     print("  OK")
 
 

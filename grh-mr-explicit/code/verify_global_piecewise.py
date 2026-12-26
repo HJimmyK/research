@@ -40,6 +40,24 @@ def ceil_div(a: int, b: int) -> int:
     return -((-a) // b)
 
 
+def fmt_lo(val: int, digits: int) -> str:
+    """Format val / SCALE rounded strictly downward (toward -infinity)."""
+    p = 10**digits
+    q = floor_div(val * p, SCALE)
+    sign = "-" if q < 0 else ""
+    q = abs(q)
+    return f"{sign}{q // p}.{q % p:0{digits}d}"
+
+
+def fmt_hi(val: int, digits: int) -> str:
+    """Format val / SCALE rounded strictly upward (toward +infinity)."""
+    p = 10**digits
+    q = ceil_div(val * p, SCALE)
+    sign = "-" if q < 0 else ""
+    q = abs(q)
+    return f"{sign}{q // p}.{q % p:0{digits}d}"
+
+
 class Iv:
     """Outward-rounded closed interval [lo / SCALE, hi / SCALE]."""
 
@@ -132,7 +150,7 @@ class Iv:
         return self.hi / SCALE
 
     def __repr__(self) -> str:
-        return f"[{self.lo / SCALE:.12f}, {self.hi / SCALE:.12f}]"
+        return f"[{fmt_lo(self.lo, 12)}, {fmt_hi(self.hi, 12)}]"
 
 
 def iv_sqrt(x: Iv) -> Iv:
@@ -339,6 +357,7 @@ def verify_theorem_1() -> None:
     c29 = Iv.from_int(3) / (ln29 * ln29)
 
     require(c29.hi < c15.lo, f"Expected 3/(ln 29)^2 < c_15, got {c29} vs {c15}")
+    require(c29.hi < Iv.from_f(Fraction(2646, 10000)).lo, f"Expected 3/(ln 29)^2 < 0.2646, got {c29}")
     require((c15 * ln_psi2 * ln_psi2).lo > 41 * SCALE, "Expected c_15*(ln psi_2)^2 > 41")
     require(Iv.from_frac(271, 1000).hi < c15.lo, "Expected 0.271 < c_15")
     require(c15.hi < c9.lo, "Expected c_15 < c_9")
@@ -366,13 +385,13 @@ def verify_multiset_counting() -> None:
         return iv_ln_point(c * m * m)
 
     cases = [
-        (3, Fraction(112, 3)),
-        (4, Fraction(3833, 100)),
-        (5, Fraction(5111, 100)),
-        (6, Fraction(6768, 100)),
-        (7, Fraction(8734, 100)),
+        (3, Fraction(112, 3), Fraction(8804, 100), Fraction(1292681, 1000000), Fraction(605707, 1000000)),
+        (4, Fraction(3833, 100), Fraction(2806, 100), Fraction(616606, 1000000), Fraction(553341, 1000000)),
+        (5, Fraction(5111, 100), Fraction(3596, 100), Fraction(543035, 1000000), Fraction(521035, 1000000)),
+        (6, Fraction(6768, 100), Fraction(5475, 100), Fraction(534062, 1000000), Fraction(498966, 1000000)),
+        (7, Fraction(8734, 100), Fraction(8924, 100), Fraction(557048, 1000000), Fraction(482860, 1000000)),
     ]
-    for k, v0 in cases:
+    for k, v0, p_exp, lhs_exp, ak_exp in cases:
         require(v0 > 5 * k, f"k={k}: expected v0 > 5k")
         b_v0 = B(v0)
         if k > 3:
@@ -382,11 +401,14 @@ def verify_multiset_counting() -> None:
         require(t_iv.lo > 67 * SCALE, f"k={k}: expected t > 67 for RS (3.3), got {t_iv}")
         p_lb = (t_iv * (2 * k)) / (Iv.from_f(v0) - k)
         require(p_lb.lo > (k * (k - 1) + 1) * SCALE, f"k={k}: expected P > {k*(k-1)+1}, got {p_lb}")
+        require(p_lb.lo > Iv.from_f(p_exp).hi, f"k={k}: expected P > {float(p_exp)}, got {fmt_lo(p_lb.lo, 6)}")
         u_star = iv_sqrt(t_iv)
         lhs = (u_star * 2) / (Iv.from_f(v0) - k) - Iv.from_int(1) / (u_star * k)
         ak = iv_ak(k)
+        require(lhs.lo > Iv.from_f(lhs_exp).hi, f"k={k}: expected LHS > {lhs_exp}, got {fmt_lo(lhs.lo, 8)}")
+        require(ak.hi < Iv.from_f(ak_exp).lo, f"k={k}: expected A_k < {ak_exp}, got {fmt_hi(ak.hi, 8)}")
         require(lhs.lo > ak.hi, f"k={k}: multiset bound failed {lhs} vs A_k={ak}")
-        print(f"  k={k}, v0={float(v0):.2f}: P_lb>{p_lb.to_float_lo():.2f}, LHS>{lhs.to_float_lo():.6f} > A_k<{ak.to_float_hi():.6f}")
+        print(f"  k={k}, v0={float(v0):.2f}: P_lb>{fmt_lo(p_lb.lo, 2)}, LHS>{fmt_lo(lhs.lo, 6)} > A_k<{fmt_hi(ak.hi, 6)}")
 
     # Tail v >= 100
     v_tail = Fraction(100, 1)
@@ -396,11 +418,14 @@ def verify_multiset_counting() -> None:
     mono = b_100 * Fraction(96, 100)
     require(mono.lo > 4 * SCALE, f"tail: expected B(100)*(1-4/100) > 4, got {mono}")
     u_100 = iv_exp((Iv.from_f(v_tail) * b_100) / ((Iv.from_f(v_tail) + b_100 * 2) * 2))
-    require((u_100 * u_100).lo > 67 * SCALE, f"tail: expected U(100)^2 > 67, got {u_100*u_100}")
+    u100_sq = u_100 * u_100
+    require(u100_sq.lo > Iv.from_f(Fraction(70571, 100)).hi, f"tail: expected U(100)^2 > 705.71, got {u100_sq}")
+    require(u100_sq.lo > 67 * SCALE, f"tail: expected U(100)^2 > 67, got {u100_sq}")
     tail_lhs = (u_100 * 2) / 100 - Iv.from_int(1) / u_100
     a7 = iv_ak(7)
+    require(tail_lhs.lo > Iv.from_f(Fraction(493664, 1000000)).hi, f"tail: expected LHS > 0.493664, got {tail_lhs}")
     require(tail_lhs.lo > a7.hi, f"tail: bound failed {tail_lhs} vs A_7={a7}")
-    print(f"  tail v>=100: U^2>{(u_100*u_100).to_float_lo():.2f}, LHS>{tail_lhs.to_float_lo():.6f} > A_7<{a7.to_float_hi():.6f}")
+    print(f"  tail v>=100: U^2>{fmt_lo(u100_sq.lo, 2)}, LHS>{fmt_lo(tail_lhs.lo, 6)} > A_7<{fmt_hi(a7.hi, 6)}")
     print("  OK")
 
 
@@ -590,7 +615,7 @@ def verify_piecewise_analytic() -> None:
 
     # Concave chord lower bound for Table A
     tau_a = _tau_chord_lower(b_a, w_a)
-    require(tau_a.lo > Iv.from_frac(607, 1000).hi, f"Expected tau_A > 0.607, got {tau_a}")
+    require(tau_a.lo > Iv.from_frac(607618, 1000000).hi, f"Expected tau_A > 0.607618, got {tau_a}")
     print(f"  Table A concave chord tau in {tau_a}")
 
     # Concavity and support prerequisites (B < R, R >= 5, R * min(b_i) >= 5)
@@ -607,34 +632,34 @@ def verify_piecewise_analytic() -> None:
 
     # 9 finite default segments (Table A, h=r=4, alpha=3.07, tau=0.60, lambda=2, beta=0)
     seg_bounds = [
-        (Iv.from_int(56), LN2 * 96, Fraction(190, 1000), Fraction(250, 100)),
-        (LN2 * 96, LN2 * 128, Fraction(195, 1000), Fraction(76, 1000)),
-        (LN2 * 128, LN2 * 256, Fraction(223, 1000), Fraction(209, 1000)),
-        (LN2 * 256, LN2 * 512, Fraction(242, 1000), Fraction(235, 1000)),
-        (LN2 * 512, LN2 * 1024, Fraction(254, 1000), Fraction(245, 1000)),
-        (LN2 * 1024, LN2 * 2048, Fraction(262, 1000), Fraction(394, 100)),
-        (LN2 * 2048, LN2 * 4096, Fraction(266, 1000), Fraction(559, 100)),
-        (LN2 * 4096, LN2 * 8192, Fraction(268, 1000), Fraction(339, 100)),
-        (LN2 * 8192, LN2 * 16384, Fraction(270, 1000), Fraction(3098, 100)),
+        (Iv.from_int(56), LN2 * 96, Fraction(190, 1000), Fraction(25007, 10000)),
+        (LN2 * 96, LN2 * 128, Fraction(195, 1000), Fraction(764, 10000)),
+        (LN2 * 128, LN2 * 256, Fraction(223, 1000), Fraction(2094, 10000)),
+        (LN2 * 256, LN2 * 512, Fraction(242, 1000), Fraction(2351, 10000)),
+        (LN2 * 512, LN2 * 1024, Fraction(254, 1000), Fraction(2450, 10000)),
+        (LN2 * 1024, LN2 * 2048, Fraction(262, 1000), Fraction(39447, 10000)),
+        (LN2 * 2048, LN2 * 4096, Fraction(266, 1000), Fraction(55974, 10000)),
+        (LN2 * 4096, LN2 * 8192, Fraction(268, 1000), Fraction(33902, 10000)),
+        (LN2 * 8192, LN2 * 16384, Fraction(270, 1000), Fraction(309832, 10000)),
     ]
     for lo_L, hi_L, c, min_exp in seg_bounds:
         m_lo, _ = _disc_M(ta, c, lo_L, 4, 4, Fraction(307, 100), Fraction(60, 100), Fraction(2), Iv.from_int(0))
         m_hi, _ = _disc_M(ta, c, hi_L, 4, 4, Fraction(307, 100), Fraction(60, 100), Fraction(2), Iv.from_int(0))
         m_min = min(m_lo.lo, m_hi.lo)
-        require(m_min > Iv.from_f(min_exp).hi, f"Default c={float(c):.3f}: min M={m_min/SCALE:.6f} <= {float(min_exp)}")
-        print(f"  Default c={float(c):.3f}: M(lo)>{m_lo.to_float_lo():.4f}, M(hi)>{m_hi.to_float_lo():.4f}")
+        require(m_min > Iv.from_f(min_exp).hi, f"Default c={float(c):.3f}: min M={fmt_lo(m_min, 6)} <= {float(min_exp)}")
+        print(f"  Default c={float(c):.3f}: M(lo)>{fmt_lo(m_lo.lo, 4)}, M(hi)>{fmt_lo(m_hi.lo, 4)} (table>{fmt_lo(Iv.from_f(min_exp).hi, 4)})")
 
     # Default infinite tail c = 0.271 (Table A, h=4, r=0, alpha=1.68, tau=0)
     m_tail, a_tail = _disc_M(ta, Fraction(271, 1000), LN2 * 16384, 4, 0, Fraction(168, 100), Fraction(0), Fraction(2), Iv.from_int(0))
-    require(m_tail.lo > 62 * SCALE and a_tail.lo > Iv.from_frac(6, 10000).hi, f"Default tail c=0.271 failed: {m_tail}, {a_tail}")
-    print(f"  Default tail c=0.271: M(16384 ln2)>{m_tail.to_float_lo():.4f}, a_c>{a_tail.to_float_lo():.8f}")
+    require(m_tail.lo > Iv.from_f(Fraction(627681, 10000)).hi and a_tail.lo > Iv.from_f(Fraction(61562, 10**8)).hi, f"Default tail c=0.271 failed: {m_tail}, {a_tail}")
+    print(f"  Default tail c=0.271: M(16384 ln2)>{fmt_lo(m_tail.lo, 4)}, a_c>{fmt_lo(a_tail.lo, 8)}")
 
     # Simplified Table-A-only global bound at c = 0.271, L_0 = 56
     m_a2, a_a2 = _disc_M(ta, Fraction(271, 1000), Iv.from_int(56), 2, 0, Fraction(168, 100), Fraction(0), Fraction(1, 2), iv_ln_point(Fraction(3)) / 2)
     m_a4, a_a4 = _disc_M(ta, Fraction(271, 1000), Iv.from_int(56), 4, 0, Fraction(168, 100), Fraction(0), Fraction(2), Iv.from_int(0))
-    require(m_a2.lo > Iv.from_frac(409, 100).hi and a_a2.lo > Iv.from_frac(177, 10000).hi, f"Table-A-only h=2 failed: {m_a2}, {a_a2}")
-    require(m_a4.lo > Iv.from_frac(1404, 100).hi and a_a4.lo > Iv.from_frac(615, 1000000).hi, f"Table-A-only h=4 failed: {m_a4}, {a_a4}")
-    print(f"  Table-A-only c=0.271: h=2 M(56)>{m_a2.to_float_lo():.4f} (a_c>{a_a2.to_float_lo():.6f}); h=4 M(56)>{m_a4.to_float_lo():.4f} (a_c>{a_a4.to_float_lo():.6f})")
+    require(m_a2.lo > Iv.from_frac(40935, 10000).hi and a_a2.lo > Iv.from_frac(177, 10000).hi, f"Table-A-only h=2 failed: {m_a2}, {a_a2}")
+    require(m_a4.lo > Iv.from_frac(140447, 10000).hi and a_a4.lo > Iv.from_frac(615, 1000000).hi, f"Table-A-only h=4 failed: {m_a4}, {a_a4}")
+    print(f"  Table-A-only c=0.271: h=2 M(56)>{fmt_lo(m_a2.lo, 4)} (a_c>{fmt_lo(a_a2.lo, 6)}); h=4 M(56)>{fmt_lo(m_a4.lo, 4)} (a_c>{fmt_lo(a_a4.lo, 6)})")
 
     # Classified 4 branches (excluding equal-v2 3-prime Carmichael, r=0, alpha=1.68, tau=0)
     classified = [
@@ -652,7 +677,7 @@ def verify_piecewise_analytic() -> None:
         require(m56_1906.lo > 0 and ac_1906.lo > 0, f"{name} c=0.1906 failed: {m56_1906}, {ac_1906}")
         if min_ac_1906 is None or ac_1906.lo < min_ac_1906.lo:
             min_ac_1906 = ac_1906
-        print(f"  Classified {name}: c=0.190 [{m56_190.to_float_lo():.3f}, {mhi_190.to_float_lo():.3f}]; c=0.1906 M(56)>{m56_1906.to_float_lo():.3f}, a_c>{ac_1906.to_float_lo():.8f}")
+        print(f"  Classified {name}: c=0.190 [{fmt_lo(m56_190.lo, 3)}, {fmt_lo(mhi_190.lo, 3)}]; c=0.1906 M(56)>{fmt_lo(m56_1906.lo, 3)}, a_c>{fmt_lo(ac_1906.lo, 8)}")
 
     require(min_ac_1906 is not None and min_ac_1906.lo > Iv.from_frac(8, 10**7).hi, f"Expected min a_c > 8e-7, got {min_ac_1906}")
 
@@ -663,9 +688,10 @@ def verify_piecewise_analytic() -> None:
     ln_L_sw = iv_ln_point(Fraction(L_sw, 1))
     schoenfeld_loss_ub = (ln_L_sw * ln_L_sw * Iv.from_frac(32 * 429, 1000)) / (PI * 2)
     linear_margin_lb = Iv.from_frac(4, 10**7) * L_sw
+    require(schoenfeld_loss_ub.hi < 1108 * SCALE, f"Expected Schoenfeld loss < 1108, got {schoenfeld_loss_ub}")
     require(schoenfeld_loss_ub.hi < 3 * (ln_L_sw * ln_L_sw).lo, "Expected Schoenfeld loss < 3*(ln L)^2")
     require(linear_margin_lb.lo > schoenfeld_loss_ub.hi, "Expected linear margin > Schoenfeld loss at L=6e9")
-    print(f"  Schoenfeld transition at L=6e9: loss<{schoenfeld_loss_ub.to_float_hi():.2f} < margin>{linear_margin_lb.to_float_lo():.2f}")
+    print(f"  Schoenfeld transition at L=6e9: loss<{fmt_hi(schoenfeld_loss_ub.hi, 2)} < margin>{fmt_lo(linear_margin_lb.lo, 2)}")
     print("  OK")
 
 

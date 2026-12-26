@@ -21,8 +21,8 @@ python -B code/verify_grhmr_intervals.py
 - `verify_global_piecewise.py`:
   - `[15, psi_2)` odd composites: `581,603` (`581,604` inclusive of `psi_2`); base-2 SPRPs `> 15`: `58` (`59` inclusive); base-`{2,3}` SPRPs `< psi_2`: `0`.
   - `c_9 = 2/(ln 9)^2 ≈ 0.414267724845`, `c_15 = 2/(ln 15)^2 ≈ 0.272719739773`, `tau_A ≈ 0.607618809809`.
-  - Default tail `c = 0.271`: `M(16384 ln 2) > 62.7682`, `a_c > 0.00061562`.
-  - Classified `c = 0.1906` minimum slope `a_c > 0.00000081` (Table B12, `h=2`).
+  - Default tail `c = 0.271`: `M(16384 ln 2) > 62.7681`, `a_c > 0.00061562`.
+  - Classified `c = 0.1906` minimum slope `a_c > 0.00000080` (Table B12, `h=2`).
 - `verify_variational_obstruction.py`:
   - `B ∈ (1.74493886536930855, 1.74493886536930856)`, `c_crit = B^2/16 > 0.190300727742`.
-  - Six-interval dual certificate: `M_2 < 18.96 < 19`, tail `(|xi| >= 16) < 0.676`, grid max `1.146891686960` at `xi = 0`, interp error `< 0.00000948`, certified `||q_hat||_inf < 1.146902 < 1.147`, `c_crit >= 1/(4*1.147^2) = 0.1900260640 > 0.190`.
+  - Six-interval dual certificate: `M_2 < 18.9504 < 19`, tail `(|xi| >= 16) < 0.675033 < 0.676`, grid max `<= 1.146891686961` at `xi = 0`, interp error `<= 0.00000948`, certified `||q_hat||_inf < 1.14690117 < 1.147`, `c_crit >= 1/(4*1.147^2) > 0.1900260639 > 0.190`.
